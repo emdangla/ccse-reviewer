@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco CCSE 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+:root{
+  --bg:#EEF2F7;
+  --surface:#FFFFFF;
+  --surface-alt:#E3EDF4;
+  --ink:#16203A;
+  --ink-soft:#4C5A79;
+  --ink-faint:#7F8BA4;
+  --line:#D2DCE8;
+  --line-strong:#B6C4D6;
+  --accent:#C8302A;
+  --mark:#22305A;
+  --mark-fill:#DFE6F5;
+  --known:#2C6E54;
+  --known-fill:#DDEDE5;
+  --flag:#A8571B;
+  --flag-fill:#F6E6D6;
+  --shadow:0 1px 2px rgba(22,32,58,.06), 0 6px 18px rgba(22,32,58,.05);
+  --radius:10px;
+  --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans:"Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121829;
+    --surface:#1A2238;
+    --surface-alt:#212B45;
+    --ink:#E9EEF9;
+    --ink-soft:#AAB6D0;
+    --ink-faint:#78859F;
+    --line:#2C3754;
+    --line-strong:#3C4A6D;
+    --accent:#FF7A6E;
+    --mark:#A9BEF0;
+    --mark-fill:#23305A;
+    --known:#79CBA6;
+    --known-fill:#1C3A2E;
+    --flag:#E0A264;
+    --flag-fill:#3B2A17;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121829;
+  --surface:#1A2238;
+  --surface-alt:#212B45;
+  --ink:#E9EEF9;
+  --ink-soft:#AAB6D0;
+  --ink-faint:#78859F;
+  --line:#2C3754;
+  --line-strong:#3C4A6D;
+  --accent:#FF7A6E;
+  --mark:#A9BEF0;
+  --mark-fill:#23305A;
+  --known:#79CBA6;
+  --known-fill:#1C3A2E;
+  --flag:#E0A264;
+  --flag-fill:#3B2A17;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--sans); font-size:16px; line-height:1.5;
+}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:4px}
+
+/* ---------- masthead ---------- */
+.masthead{
+  background:var(--mark); color:#EEF2F7;
+  padding:28px 20px 24px;
+}
+:root[data-theme="dark"] .masthead,
+:root:not([data-theme="light"]) .masthead{}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .masthead{background:#1A2238; border-bottom:1px solid var(--line)}
+}
+:root[data-theme="dark"] .masthead{background:#1A2238; border-bottom:1px solid var(--line)}
+.masthead-inner{max-width:46rem; margin:0 auto; display:flex; flex-direction:column; gap:10px}
+.eyebrow{
+  margin:0; font-family:var(--mono); font-size:.68rem; letter-spacing:.14em;
+  text-transform:uppercase; color:#A9BEF0;
+}
+.masthead h1{
+  margin:0; font-family:var(--serif); font-weight:600; font-size:clamp(1.6rem,5vw,2.2rem);
+  line-height:1.15; text-wrap:balance; color:#FFFFFF;
+}
+.deck{margin:0; color:#C3CFE8; font-size:.95rem; max-width:34rem}
+.deck b{color:#FFFFFF; font-weight:600}
+
+.progress{display:flex; flex-direction:column; gap:7px; margin-top:6px}
+.progress-row{
+  display:flex; justify-content:space-between; align-items:baseline; gap:12px;
+  font-size:.8rem; color:#C3CFE8; font-variant-numeric:tabular-nums;
+}
+.progress-row strong{font-family:var(--mono); font-size:.9rem; color:#FFFFFF; font-weight:500}
+.bar{height:5px; background:rgba(255,255,255,.16); border-radius:99px; overflow:hidden; display:flex}
+.bar span{display:block; height:100%; transition:width .25s ease}
+.bar .seg-known{background:#79CBA6}
+.bar .seg-review{background:#E0A264}
+
+/* ---------- toolbar ---------- */
+.toolbar{
+  position:sticky; top:0; z-index:20;
+  background:var(--surface); border-bottom:1px solid var(--line);
+  padding:10px 20px 11px;
+}
+.toolbar-inner{max-width:46rem; margin:0 auto; display:flex; flex-direction:column; gap:9px}
+.chips{display:flex; gap:6px; overflow-x:auto; scrollbar-width:thin; padding-bottom:2px; margin:0 -20px; padding-left:20px; padding-right:20px}
+.chip{
+  flex:0 0 auto; display:inline-flex; align-items:baseline; gap:6px;
+  border:1px solid var(--line-strong); background:transparent; color:var(--ink-soft);
+  border-radius:99px; padding:5px 12px; font:inherit; font-size:.82rem; cursor:pointer;
+  white-space:nowrap; transition:background .12s, color .12s, border-color .12s;
+}
+.chip .n{font-family:var(--mono); font-size:.72rem; color:var(--ink-faint)}
+.chip:hover{border-color:var(--mark); color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--mark); border-color:var(--mark); color:var(--surface)}
+.chip[aria-pressed="true"] .n{color:var(--surface); opacity:.75}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .chip[aria-pressed="true"]{color:#121829}
+  :root:not([data-theme="light"]) .chip[aria-pressed="true"] .n{color:#121829}
+}
+:root[data-theme="dark"] .chip[aria-pressed="true"]{color:#121829}
+:root[data-theme="dark"] .chip[aria-pressed="true"] .n{color:#121829}
+
+.controls{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.search{
+  flex:1 1 11rem; min-width:0;
+  border:1px solid var(--line-strong); border-radius:8px; background:var(--bg); color:var(--ink);
+  padding:7px 11px; font:inherit; font-size:.9rem;
+}
+.search::placeholder{color:var(--ink-faint)}
+select.filter{
+  border:1px solid var(--line-strong); border-radius:8px; background:var(--bg); color:var(--ink);
+  padding:7px 9px; font:inherit; font-size:.85rem; cursor:pointer;
+}
+.toggle{
+  display:inline-flex; align-items:center; gap:7px; cursor:pointer; user-select:none;
+  font-size:.85rem; color:var(--ink-soft); white-space:nowrap;
+}
+.toggle input{accent-color:var(--accent); width:15px; height:15px; margin:0}
+
+/* ---------- list ---------- */
+main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-direction:column; gap:10px}
+.tally{
+  font-size:.8rem; color:var(--ink-faint); font-variant-numeric:tabular-nums;
+  display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:0 2px 2px;
+}
+.tally button{
+  background:none; border:none; color:var(--accent); font:inherit; font-size:.8rem;
+  cursor:pointer; padding:0; text-decoration:underline; text-underline-offset:2px;
+}
+
+.card{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:14px 15px 13px;
+  display:flex; flex-direction:column; gap:10px;
+  border-left:3px solid var(--line-strong);
+}
+.card[data-status="known"]{border-left-color:var(--known)}
+.card[data-status="review"]{border-left-color:var(--flag)}
+
+.card-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.qid{font-family:var(--mono); font-size:.82rem; color:var(--ink); letter-spacing:.01em}
+.badge{
+  font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; font-weight:600;
+  color:var(--ink-soft); background:var(--surface-alt); border-radius:99px; padding:2px 8px;
+}
+.src{font-family:var(--mono); font-size:.68rem; color:var(--ink-faint); margin-left:auto}
+
+.stem{margin:0; font-size:1.02rem; line-height:1.4; text-wrap:pretty}
+
+.opts{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px}
+.opt{
+  display:flex; gap:9px; align-items:flex-start;
+  padding:7px 10px; border-radius:7px; border:1px solid transparent;
+  background:var(--bg); font-size:.93rem; line-height:1.38; color:var(--ink-soft);
+}
+.opt .letra{font-family:var(--mono); font-size:.8rem; color:var(--ink-faint); padding-top:1px}
+.opt .tick{margin-left:auto; flex:0 0 auto; display:none; color:var(--mark); padding-top:2px}
+.card.revealed .opt.correcta{
+  background:var(--mark-fill); border-color:var(--mark); color:var(--ink); font-weight:600;
+}
+.card.revealed .opt.correcta .letra{color:var(--mark)}
+.card.revealed .opt.correcta .tick{display:block}
+
+.card-foot{display:flex; gap:7px; align-items:center; flex-wrap:wrap}
+.btn{
+  border:1px solid var(--line-strong); background:transparent; color:var(--ink-soft);
+  border-radius:7px; padding:5px 11px; font:inherit; font-size:.82rem; cursor:pointer;
+  transition:background .12s, color .12s, border-color .12s;
+}
+.btn:hover{border-color:var(--ink-faint); color:var(--ink)}
+.btn.reveal{border-color:var(--mark); color:var(--mark); font-weight:600}
+.card.revealed .btn.reveal{display:none}
+.card:not(.revealed) .btn.mark{display:none}
+.btn.known[aria-pressed="true"]{background:var(--known-fill); border-color:var(--known); color:var(--known); font-weight:600}
+.btn.review[aria-pressed="true"]{background:var(--flag-fill); border-color:var(--flag); color:var(--flag); font-weight:600}
+
+.empty{
+  text-align:center; color:var(--ink-faint); padding:40px 10px; font-style:italic;
+}
+
+footer{
+  max-width:46rem; margin:0 auto; padding:0 20px 44px;
+  color:var(--ink-faint); font-size:.78rem; line-height:1.55;
+}
+footer p{margin:0 0 6px}
+footer code{font-family:var(--mono); font-size:.72rem}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important; animation:none !important}
+}
+@media (min-width:640px){
+  .masthead{padding:36px 20px 30px}
+  main{padding-top:22px}
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <p class="eyebrow">Instituto Cervantes &middot; Manual de preparación 2027</p>
+    <h1>Banco CCSE 2027</h1>
+    <p class="deck">Las <b>300 preguntas oficiales</b> con su respuesta. En el examen salen 25, en 45 minutos, y se aprueba con <b>15</b>.</p>
+    <div class="progress">
+      <div class="progress-row">
+        <span>Tu progreso</span>
+        <span><strong id="p-known">0</strong> sé &middot; <strong id="p-review">0</strong> a repasar &middot; <strong id="p-left">300</strong> sin ver</span>
+      </div>
+      <div class="bar">
+        <span class="seg-known" id="bar-known" style="width:0%"></span>
+        <span class="seg-review" id="bar-review" style="width:0%"></span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <div class="chips" id="chips" role="group" aria-label="Filtrar por tarea"></div>
+    <div class="controls">
+      <input class="search" id="q" type="search" placeholder="Buscar palabra o número…" aria-label="Buscar">
+      <select class="filter" id="status" aria-label="Filtrar por estado">
+        <option value="all">Todas</option>
+        <option value="new">Sin ver</option>
+        <option value="review">Para repasar</option>
+        <option value="known">Las que sé</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="hide"> Tapar respuestas</label>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div class="tally">
+    <span id="tally"></span>
+    <button type="button" id="reset">Borrar mi progreso</button>
+  </div>
+  <div id="list"></div>
+</main>
+
+<footer>
+  <p>Fuente: Instituto Cervantes, <i>Manual de preparación de la prueba CCSE 2027</i> (104 pp.). Preguntas en las pp. 18-26, 33-35, 44-45, 66-69 y 93-99; respuestas en el solucionario, pp. 100-104.</p>
+  <p>Erratum del manual: el solucionario de la p. 100 imprime <code>1125</code> en la casilla de la <code>1025</code>. Aquí está corregido.</p>
+  <p>Tu progreso se guarda solo en este navegador.</p>
+</footer>
+
+<script src="questions.js"></script>
+<script>
+(function(){
+  "use strict";
+  var KEY = "ccse2027.progreso";
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { state = {}; }
+
+  var filters = { tarea: 0, status: "all", text: "" };
+  var listEl   = document.getElementById("list");
+  var chipsEl  = document.getElementById("chips");
+  var tallyEl  = document.getElementById("tally");
+  var hideEl   = document.getElementById("hide");
+
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  }
+
+  /* ---- chips: "Todas" + one per tarea, with the real bank counts ---- */
+  function buildChips(){
+    var defs = [{ t:0, label:"Todas", n:QUESTIONS.length }];
+    Object.keys(TAREAS).forEach(function(k){
+      defs.push({ t:+k, label:"Tarea " + k, n:QUESTIONS.filter(function(q){ return q.tarea === +k; }).length });
+    });
+    defs.forEach(function(d){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.setAttribute("aria-pressed", String(filters.tarea === d.t));
+      b.title = d.t ? TAREAS[d.t] : "Las cinco tareas";
+      b.innerHTML = '<span>' + d.label + '</span><span class="n">' + d.n + '</span>';
+      b.addEventListener("click", function(){
+        filters.tarea = d.t;
+        Array.prototype.forEach.call(chipsEl.children, function(c, i){
+          c.setAttribute("aria-pressed", String(i === defs.indexOf(d)));
+        });
+        render();
+      });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function matches(q){
+    if (filters.tarea && q.tarea !== filters.tarea) return false;
+    var st = state[q.id] || "new";
+    if (filters.status !== "all" && st !== filters.status) return false;
+    if (filters.text){
+      var hay = (q.id + " " + q.pregunta + " " + q.opciones.map(function(o){ return o.texto; }).join(" ")).toLowerCase();
+      if (hay.indexOf(filters.text) === -1) return false;
+    }
+    return true;
+  }
+
+  var TICK = '<svg class="tick" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">'
+           + '<path d="M3 8.4l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.1" '
+           + 'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function card(q){
+    var st = state[q.id] || "new";
+    var el = document.createElement("article");
+    el.className = "card" + (hideEl.checked ? "" : " revealed");
+    el.setAttribute("data-status", st);
+
+    var opts = q.opciones.map(function(o){
+      return '<li class="opt' + (o.correcta ? ' correcta' : '') + '">'
+           + '<span class="letra">' + o.letra + '.</span>'
+           + '<span class="texto">' + esc(o.texto) + '</span>'
+           + TICK + '</li>';
+    }).join("");
+
+    el.innerHTML =
+        '<div class="card-head">'
+      +   '<span class="qid">' + q.id + '</span>'
+      +   '<span class="badge">Tarea ' + q.tarea + (q.formato === "verdadero_falso" ? ' &middot; V/F' : '') + '</span>'
+      +   '<span class="src">manual p. ' + q.pagina + '</span>'
+      + '</div>'
+      + '<p class="stem">' + esc(q.pregunta) + '</p>'
+      + '<ul class="opts">' + opts + '</ul>'
+      + '<div class="card-foot">'
+      +   '<button type="button" class="btn reveal">Ver respuesta</button>'
+      +   '<button type="button" class="btn mark known" aria-pressed="' + (st === "known") + '">Lo sé</button>'
+      +   '<button type="button" class="btn mark review" aria-pressed="' + (st === "review") + '">Repasar</button>'
+      + '</div>';
+
+    el.querySelector(".reveal").addEventListener("click", function(){
+      el.classList.add("revealed");
+    });
+    el.querySelector(".known").addEventListener("click", function(){
+      setStatus(q.id, "known", el);
+    });
+    el.querySelector(".review").addEventListener("click", function(){
+      setStatus(q.id, "review", el);
+    });
+    return el;
+  }
+
+  function setStatus(id, want, el){
+    var now = state[id] || "new";
+    if (now === want) { delete state[id]; } else { state[id] = want; }
+    save();
+    var st = state[id] || "new";
+    el.setAttribute("data-status", st);
+    el.querySelector(".known").setAttribute("aria-pressed", String(st === "known"));
+    el.querySelector(".review").setAttribute("aria-pressed", String(st === "review"));
+    el.classList.add("revealed");
+    counts();
+    if (filters.status !== "all" && st !== filters.status) render();
+  }
+
+  function counts(){
+    var k = 0, r = 0;
+    QUESTIONS.forEach(function(q){
+      if (state[q.id] === "known") k++;
+      else if (state[q.id] === "review") r++;
+    });
+    var total = QUESTIONS.length;
+    document.getElementById("p-known").textContent  = k;
+    document.getElementById("p-review").textContent = r;
+    document.getElementById("p-left").textContent   = total - k - r;
+    document.getElementById("bar-known").style.width  = (k / total * 100) + "%";
+    document.getElementById("bar-review").style.width = (r / total * 100) + "%";
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function render(){
+    var shown = QUESTIONS.filter(matches);
+    listEl.textContent = "";
+    if (!shown.length){
+      var p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "Ninguna pregunta con esos filtros.";
+      listEl.appendChild(p);
+    } else {
+      var frag = document.createDocumentFragment();
+      shown.forEach(function(q){ frag.appendChild(card(q)); });
+      listEl.appendChild(frag);
+    }
+    tallyEl.textContent = shown.length === QUESTIONS.length
+      ? "Las " + QUESTIONS.length + " preguntas"
+      : shown.length + " de " + QUESTIONS.length + " preguntas";
+  }
+
+  document.getElementById("q").addEventListener("input", function(e){
+    filters.text = e.target.value.trim().toLowerCase();
+    render();
+  });
+  document.getElementById("status").addEventListener("change", function(e){
+    filters.status = e.target.value;
+    render();
+  });
+  hideEl.addEventListener("change", render);
+  document.getElementById("reset").addEventListener("click", function(){
+    if (!confirm("¿Borrar tu progreso de las 300 preguntas?")) return;
+    state = {};
+    save();
+    counts();
+    render();
+  });
+
+  buildChips();
+  counts();
+  render();
+})();
+</script>
+</body>
+</html>
