@@ -210,6 +210,12 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .btn.known[aria-pressed="true"]{background:var(--known-fill); border-color:var(--known); color:var(--known); font-weight:600}
 .btn.review[aria-pressed="true"]{background:var(--flag-fill); border-color:var(--flag); color:var(--flag); font-weight:600}
 
+.pager{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.pager:empty{display:none}
+.pager-label{font-size:.82rem; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.btn:disabled{opacity:.4; cursor:default}
+.btn:disabled:hover{border-color:var(--line-strong); color:var(--ink-soft)}
+
 .empty{
   text-align:center; color:var(--ink-faint); padding:40px 10px; font-style:italic;
 }
@@ -240,7 +246,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
     <div class="progress">
       <div class="progress-row">
         <span>Tu progreso</span>
-        <span><strong id="p-known">0</strong> sé &middot; <strong id="p-review">0</strong> a repasar &middot; <strong id="p-left">300</strong> sin ver</span>
+        <span><strong id="p-known">0</strong> sé &middot; <strong id="p-review">0</strong> a repasar &middot; <strong id="p-left">300</strong> sin marcar</span>
       </div>
       <div class="bar">
         <span class="seg-known" id="bar-known" style="width:0%"></span>
@@ -257,9 +263,9 @@ footer code{font-family:var(--mono); font-size:.72rem}
       <input class="search" id="q" type="search" placeholder="Buscar palabra o número…" aria-label="Buscar">
       <select class="filter" id="status" aria-label="Filtrar por estado">
         <option value="all">Todas</option>
-        <option value="new">Sin ver</option>
-        <option value="review">Para repasar</option>
-        <option value="known">Las que sé</option>
+        <option value="new">Sin marcar</option>
+        <option value="review">Marcadas: repasar</option>
+        <option value="known">Marcadas: lo sé</option>
       </select>
       <label class="toggle"><input type="checkbox" id="hide"> Tapar respuestas</label>
     </div>
@@ -271,7 +277,9 @@ footer code{font-family:var(--mono); font-size:.72rem}
     <span id="tally"></span>
     <button type="button" id="reset">Borrar mi progreso</button>
   </div>
+  <nav class="pager" id="pager-top" aria-label="Páginas"></nav>
   <div id="list"></div>
+  <nav class="pager" id="pager-bot" aria-label="Páginas"></nav>
 </main>
 
 <footer>
@@ -289,6 +297,14 @@ footer code{font-family:var(--mono); font-size:.72rem}
   try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { state = {}; }
 
   var filters = { tarea: 0, status: "all", text: "" };
+  var PAGE = 10;
+  var page = 1;
+  var POS = "ccse2027.posicion";
+  try {
+    var pos = JSON.parse(localStorage.getItem(POS) || "{}");
+    if (pos.tarea === 0 || pos.tarea in TAREAS) filters.tarea = +pos.tarea;
+    if (pos.page > 0) page = +pos.page;
+  } catch(e) {}
   var listEl   = document.getElementById("list");
   var chipsEl  = document.getElementById("chips");
   var tallyEl  = document.getElementById("tally");
@@ -296,6 +312,21 @@ footer code{font-family:var(--mono); font-size:.72rem}
 
   function save(){
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  }
+  function savePos(){
+    try { localStorage.setItem(POS, JSON.stringify({ tarea: filters.tarea, page: page })); } catch(e){}
+  }
+
+  /* options are shuffled every time a card is drawn, so the position of the
+     right answer carries no information. V/F stays Verdadero / Falso. */
+  function displayOptions(q){
+    if (q.formato === "verdadero_falso") return q.opciones;
+    var a = q.opciones.slice();
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
   }
 
   /* ---- chips: "Todas" + one per tarea, with the real bank counts ---- */
@@ -313,6 +344,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
       b.innerHTML = '<span>' + d.label + '</span><span class="n">' + d.n + '</span>';
       b.addEventListener("click", function(){
         filters.tarea = d.t;
+        page = 1;
         Array.prototype.forEach.call(chipsEl.children, function(c, i){
           c.setAttribute("aria-pressed", String(i === defs.indexOf(d)));
         });
@@ -343,9 +375,9 @@ footer code{font-family:var(--mono); font-size:.72rem}
     el.className = "card" + (hideEl.checked ? "" : " revealed");
     el.setAttribute("data-status", st);
 
-    var opts = q.opciones.map(function(o){
+    var opts = displayOptions(q).map(function(o, i){
       return '<li class="opt' + (o.correcta ? ' correcta' : '') + '">'
-           + '<span class="letra">' + o.letra + '.</span>'
+           + '<span class="letra">' + "abc".charAt(i) + '.</span>'
            + '<span class="texto">' + esc(o.texto) + '</span>'
            + TICK + '</li>';
     }).join("");
@@ -409,6 +441,12 @@ footer code{font-family:var(--mono); font-size:.72rem}
 
   function render(){
     var shown = QUESTIONS.filter(matches);
+    var pages = Math.max(1, Math.ceil(shown.length / PAGE));
+    if (page > pages) page = pages;
+    if (page < 1) page = 1;
+    var start = (page - 1) * PAGE;
+    var slice = shown.slice(start, start + PAGE);
+
     listEl.textContent = "";
     if (!shown.length){
       var p = document.createElement("p");
@@ -417,20 +455,47 @@ footer code{font-family:var(--mono); font-size:.72rem}
       listEl.appendChild(p);
     } else {
       var frag = document.createDocumentFragment();
-      shown.forEach(function(q){ frag.appendChild(card(q)); });
+      slice.forEach(function(q){ frag.appendChild(card(q)); });
       listEl.appendChild(frag);
     }
-    tallyEl.textContent = shown.length === QUESTIONS.length
-      ? "Las " + QUESTIONS.length + " preguntas"
-      : shown.length + " de " + QUESTIONS.length + " preguntas";
+    tallyEl.textContent = shown.length
+      ? (start + 1) + "-" + (start + slice.length) + " de " + shown.length + " preguntas"
+      : "0 preguntas";
+    pager(document.getElementById("pager-top"), pages);
+    pager(document.getElementById("pager-bot"), pages);
+    savePos();
+  }
+
+  function pager(el, pages){
+    el.textContent = "";
+    if (pages <= 1) return;
+    var prev = document.createElement("button");
+    prev.type = "button"; prev.className = "btn"; prev.textContent = "\u2039 Anterior";
+    prev.disabled = page <= 1;
+    var lab = document.createElement("span");
+    lab.className = "pager-label"; lab.textContent = "P\u00e1gina " + page + " de " + pages;
+    var next = document.createElement("button");
+    next.type = "button"; next.className = "btn"; next.textContent = "Siguiente \u203a";
+    next.disabled = page >= pages;
+    prev.addEventListener("click", function(){ page--; render(); toTop(); });
+    next.addEventListener("click", function(){ page++; render(); toTop(); });
+    el.appendChild(prev); el.appendChild(lab); el.appendChild(next);
+  }
+
+  function toTop(){
+    var y = document.querySelector("main").getBoundingClientRect().top + window.pageYOffset - 120;
+    var smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, y), behavior: smooth ? "smooth" : "auto" });
   }
 
   document.getElementById("q").addEventListener("input", function(e){
     filters.text = e.target.value.trim().toLowerCase();
+    page = 1;
     render();
   });
   document.getElementById("status").addEventListener("change", function(e){
     filters.status = e.target.value;
+    page = 1;
     render();
   });
   hideEl.addEventListener("change", render);
