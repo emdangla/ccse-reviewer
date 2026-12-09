@@ -6,7 +6,7 @@ compatibility_date = "2026-12-08"
 pages_build_output_dir = "."
 
 [vars]
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "1022177390675-kib9ro8vf3fqgh56vpt0jq9vim6a74fl.apps.googleusercontent.com"
 
 [[d1_databases]]
 binding = "DB"
