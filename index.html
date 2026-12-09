@@ -111,6 +111,14 @@ body{
 .bar .seg-known{background:#79CBA6}
 .bar .seg-review{background:#E0A264}
 
+.account{margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:.82rem; color:#C3CFE8; min-height:28px}
+.account b{color:#FFFFFF; font-weight:600}
+.account .link{background:none; border:none; padding:0; font:inherit; font-size:.82rem; color:#A9BEF0; text-decoration:underline; text-underline-offset:2px; cursor:pointer}
+.account .gsi{display:inline-block; min-height:32px}
+.account .gsi:empty{display:none}
+.sync-state{font-family:var(--mono); font-size:.68rem; letter-spacing:.04em; color:#A9BEF0}
+.sync-state.warn{color:#E0A264}
+
 /* ---------- toolbar ---------- */
 .toolbar{
   position:sticky; top:0; z-index:20;
@@ -259,6 +267,10 @@ footer code{font-family:var(--mono); font-size:.72rem}
         <span class="seg-review" id="bar-review" style="width:0%"></span>
       </div>
     </div>
+    <div class="account" id="account">
+      <div class="gsi" id="gsi"></div>
+      <span id="account-note">Tu progreso se guarda en este navegador.</span>
+    </div>
   </div>
 </header>
 
@@ -291,7 +303,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
 <footer>
   <p>Fuente: Instituto Cervantes, <i>Manual de preparación de la prueba CCSE 2027</i> (104 pp.). Preguntas en las pp. 18-26, 33-35, 44-45, 66-69 y 93-99; respuestas en el solucionario, pp. 100-104.</p>
   <p>Erratum del manual: el solucionario de la p. 100 imprime <code>1125</code> en la casilla de la <code>1025</code>. Aquí está corregido.</p>
-  <p>Tu progreso se guarda solo en este navegador.</p>
+  <p>Tu progreso se guarda en este navegador y, si entras con Google, también en tu cuenta, para verlo igual en el móvil y en el ordenador.</p>
 </footer>
 
 <script src="questions.js"></script>
@@ -320,9 +332,171 @@ footer code{font-family:var(--mono); font-size:.72rem}
   function save(){
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
   }
+  var lastPos = "";
   function savePos(){
-    try { localStorage.setItem(POS, JSON.stringify({ tarea: filters.tarea, page: page })); } catch(e){}
+    var p = JSON.stringify({ tarea: filters.tarea, page: page });
+    try { localStorage.setItem(POS, p); } catch(e){}
+    if (p !== lastPos){ lastPos = p; schedulePush(); }
   }
+
+  /* ---- cloud sync: Google sign-in + /api/progress, so the same marks show on
+     every device. Without a session the page works exactly as before, on
+     localStorage alone. Once signed in the account is the source of truth;
+     the first sign-in on a device merges what this browser already had. ---- */
+  var SYNC = "ccse2027.sync";
+  var cloud = { on:false, email:null, clientId:null, dirty:false, synced:false, pushTimer:null };
+  try { cloud.synced = localStorage.getItem(SYNC) === "1"; } catch(e){}
+  var noteEl = document.getElementById("account-note");
+  var gsiEl  = document.getElementById("gsi");
+
+  function cloudInit(){
+    var loginFlag = new URLSearchParams(location.search).get("login");
+    if (loginFlag) history.replaceState(null, "", location.pathname);
+    fetch("/api/session", { credentials:"same-origin" })
+      .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(s){
+        cloud.clientId = s.clientId || null;
+        if (s.signedIn){
+          cloud.on = true; cloud.email = s.email;
+          renderAccount();
+          pull(true);
+        } else {
+          renderAccount(loginFlag === "error" ? "No se pudo entrar con Google. Int\u00e9ntalo de nuevo." : null);
+          if (s.configured) loadGis(s.clientId);
+        }
+      })
+      .catch(function(){ renderAccount(); }); /* no API here (file://, plain http server): local only */
+  }
+
+  function renderAccount(message){
+    if (cloud.on){
+      gsiEl.textContent = "";
+      noteEl.innerHTML = 'Guardado en tu cuenta &middot; <b>' + esc(cloud.email || "") + '</b> &middot; '
+        + '<button type="button" class="link" id="signout">Salir</button> '
+        + '<span class="sync-state" id="sync-state"></span>';
+      document.getElementById("signout").addEventListener("click", signOut);
+    } else {
+      noteEl.textContent = message || (cloud.clientId
+        ? "Entra con Google para guardar tu progreso en todos tus dispositivos."
+        : "Tu progreso se guarda en este navegador.");
+    }
+  }
+
+  function setSync(text, warn){
+    var el = document.getElementById("sync-state");
+    if (!el) return;
+    el.textContent = text;
+    el.className = "sync-state" + (warn ? " warn" : "");
+  }
+
+  /* Google's own button; the library is only fetched when there is a client id
+     and no session. Redirect mode: Google posts the token to /api/session. */
+  function loadGis(clientId){
+    if (window.google && google.accounts){ renderGsi(clientId); return; }
+    var s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client"; s.async = true; s.defer = true;
+    s.onload = function(){ renderGsi(clientId); };
+    document.head.appendChild(s);
+  }
+  function renderGsi(clientId){
+    if (!window.google || !google.accounts) return;
+    google.accounts.id.initialize({
+      client_id: clientId,
+      ux_mode: "redirect",
+      login_uri: location.origin + "/api/session",
+      auto_select: false,
+      itp_support: true
+    });
+    gsiEl.textContent = "";
+    google.accounts.id.renderButton(gsiEl, { type:"standard", theme:"outline", size:"medium", text:"continue_with", shape:"pill", locale:"es" });
+  }
+
+  function sameMarks(a, b){
+    var ka = Object.keys(a), kb = Object.keys(b);
+    if (ka.length !== kb.length) return false;
+    for (var i = 0; i < ka.length; i++){ if (b[ka[i]] !== a[ka[i]]) return false; }
+    return true;
+  }
+
+  function pull(initial){
+    if (!cloud.on) return;
+    if (cloud.dirty){ push(); return; }   /* unsent local changes go up first */
+    setSync("Sincronizando\u2026");
+    fetch("/api/progress", { credentials:"same-origin" })
+      .then(function(r){
+        if (r.status === 401){ signedOut(); return null; }
+        if (!r.ok) throw 0;
+        return r.json();
+      })
+      .then(function(d){
+        if (!d) return;
+        /* on opening, pick up where the account left off (position first, so a
+           push below carries it rather than this device's old page) */
+        if (initial && d.position && (d.position.tarea === 0 || d.position.tarea in TAREAS)){
+          filters.tarea = +d.position.tarea;
+          page = d.position.page > 0 ? +d.position.page : 1;
+          lastPos = JSON.stringify({ tarea: filters.tarea, page: page });
+          Array.prototype.forEach.call(chipsEl.children, function(c, i){
+            c.setAttribute("aria-pressed", String(i === filters.tarea));
+          });
+        }
+        var remote = d.marks || {};
+        if (!cloud.synced){
+          /* first sync on this device: the account wins where both have a mark,
+             this browser fills the gaps, and the union goes back up */
+          var merged = Object.assign({}, state, remote);
+          state = merged; save();
+          cloud.synced = true; try { localStorage.setItem(SYNC, "1"); } catch(e){}
+          if (sameMarks(merged, remote)) setSync("Guardado"); else { cloud.dirty = true; push(); }
+        } else {
+          state = remote; save(); setSync("Guardado");
+        }
+        counts(); render();
+      })
+      .catch(function(){ setSync("Sin conexi\u00f3n", true); });
+  }
+
+  function schedulePush(){
+    if (!cloud.on) return;
+    cloud.dirty = true;
+    setSync("Guardando\u2026");
+    clearTimeout(cloud.pushTimer);
+    cloud.pushTimer = setTimeout(push, 800);
+  }
+  function push(leaving){
+    if (!cloud.on) return;
+    clearTimeout(cloud.pushTimer);
+    fetch("/api/progress", {
+      method:"PUT", credentials:"same-origin", keepalive: !!leaving,
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ marks: state, position: { tarea: filters.tarea, page: page } })
+    })
+    .then(function(r){
+      if (r.status === 401){ signedOut(); return; }
+      if (!r.ok) throw 0;
+      cloud.dirty = false; setSync("Guardado");
+    })
+    .catch(function(){ setSync("Sin conexi\u00f3n: se guardar\u00e1 al volver", true); });
+  }
+
+  function signOut(){
+    fetch("/api/session", { method:"DELETE", credentials:"same-origin" })
+      .catch(function(){})
+      .then(function(){
+        if (window.google && google.accounts){ try { google.accounts.id.disableAutoSelect(); } catch(e){} }
+        signedOut();
+      });
+  }
+  function signedOut(){
+    cloud.on = false; cloud.email = null; cloud.dirty = false; cloud.synced = false;
+    try { localStorage.removeItem(SYNC); } catch(e){}
+    renderAccount();
+    if (cloud.clientId) loadGis(cloud.clientId);
+  }
+  document.addEventListener("visibilitychange", function(){
+    if (document.visibilityState === "visible" && cloud.on) pull(false);
+  });
+  window.addEventListener("pagehide", function(){ if (cloud.on && cloud.dirty) push(true); });
 
   /* options are shuffled every time a card is drawn, so the position of the
      right answer carries no information. V/F stays Verdadero / Falso. */
@@ -423,6 +597,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
     var now = state[id] || "new";
     if (now === want) { delete state[id]; } else { state[id] = want; }
     save();
+    schedulePush();
     var st = state[id] || "new";
     el.setAttribute("data-status", st);
     el.querySelector(".known").setAttribute("aria-pressed", String(st === "known"));
@@ -516,11 +691,13 @@ footer code{font-family:var(--mono); font-size:.72rem}
     save();
     counts();
     render();
+    schedulePush();
   });
 
   buildChips();
   counts();
   render();
+  cloudInit();
 })();
 </script>
 </body>

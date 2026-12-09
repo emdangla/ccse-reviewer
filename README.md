@@ -1,7 +1,9 @@
 # Banco CCSE 2027
 
 The 300 official CCSE questions with their correct answers, as a browsable reviewer.
-Open `index.html` in a browser - no server, no build step.
+Live at https://ccse-reviewer.pages.dev (Cloudflare Pages, deploys on every push to
+`main`). `index.html` also opens straight off the disk - then progress stays in that
+browser only.
 
 ## Where the data comes from
 
@@ -37,7 +39,55 @@ When the 2028 manual lands, update `PDF` and the page ranges in `build/parse.py`
 ## Files
 
 - `index.html` - the reviewer. Filter by tarea, search, hide answers, mark
-  "lo sé" / "repasar". Progress is kept in localStorage, per browser.
+  "lo sé" / "repasar". Progress is kept in localStorage and, once signed in with
+  Google, in the account too (see below).
+- `translations.js` - `EN`, the English rendering of each question and its correct
+  answer, shown after "Ver respuesta".
+- `functions/api/[[path]].js` - the API behind sign-in and sync (Cloudflare Pages
+  Functions). `_routes.json` keeps it to `/api/*` so the static files never invoke it.
+- `wrangler.toml` - the Pages config: D1 binding `DB` and the `GOOGLE_CLIENT_ID` var.
+- `db/schema.sql` - the one table, `progress`: one row per person, the marks as JSON.
 - `questions.js` - generated. `TAREAS` + `QUESTIONS` as JS globals, not JSON,
   so `index.html` still works when opened directly off the disk (`file://`
   blocks `fetch()` of local files). Don't convert it to JSON.
+
+## Sign-in and sync
+
+Progress lives in localStorage, as before. Signing in with Google ("Continuar con
+Google" under the progress bar) also keeps it in a D1 row keyed by Google's stable
+user id, so the phone and the laptop show the same marks. The page works unchanged
+without signing in.
+
+How it fits together:
+
+- Google's own "Sign in with Google" button, redirect mode: Google posts the ID token
+  to `POST /api/session`, which checks the signature against Google's published keys,
+  the audience, the issuer and the expiry, then sets a 30-day signed cookie
+  (`ccse_session`, HMAC-SHA256 with `SESSION_SECRET`) and sends the browser back to `/`.
+- `GET /api/progress` and `PUT /api/progress` read and replace the signed-in person's
+  row. Whole-row, last write wins; writes are debounced in the page.
+- First sign-in on a device merges what that browser already had: the account wins
+  where both have a mark, the browser fills the gaps, and the union goes back up.
+  After that the account is the source of truth; the page pulls on load and whenever
+  the tab comes back into view.
+
+Cloudflare side (account "Em"): Pages project `ccse-reviewer`; D1 database
+`ccse-reviewer` (schema in `db/schema.sql`); `SESSION_SECRET` set on the Pages
+project as a secret, production and preview. Rotating it signs everyone out and
+nothing else.
+
+Google side: an OAuth 2.0 client ID of type Web application in Google Cloud Console,
+with authorized JavaScript origins `https://ccse-reviewer.pages.dev` and
+`http://localhost:8788`, and authorized redirect URIs
+`https://ccse-reviewer.pages.dev/api/session` and `http://localhost:8788/api/session`.
+The client id (public) goes in `wrangler.toml` under `[vars]`; there is no client
+secret in this flow.
+
+## Local development
+
+    npx wrangler@4 d1 execute ccse-reviewer --local --file db/schema.sql   # once
+    npx wrangler@4 pages dev . --port 8788
+
+`.dev.vars` (gitignored) holds a local `SESSION_SECRET` and `GOOGLE_CLIENT_ID`.
+Opening `index.html` directly still works; the sign-in row then just says the
+progress is kept in this browser.

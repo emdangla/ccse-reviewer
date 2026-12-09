@@ -1,3 +1,6 @@
 .DS_Store
 build/*.json
 .playwright-mcp/
+.wrangler/
+.dev.vars
+node_modules/

@@ -1,0 +1,14 @@
+# Cloudflare Pages reads this at build time: the static site is the repo root,
+# and the API in functions/ gets the D1 database and the Google client id.
+# SESSION_SECRET is a secret on the Pages project (dashboard or API), never here.
+name = "ccse-reviewer"
+compatibility_date = "2026-12-08"
+pages_build_output_dir = "."
+
+[vars]
+GOOGLE_CLIENT_ID = ""
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ccse-reviewer"
+database_id = "e652da09-0995-4435-97a3-d6aa92021e1e"
