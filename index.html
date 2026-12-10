@@ -441,17 +441,24 @@ footer code{font-family:var(--mono); font-size:.72rem}
           });
         }
         var remote = d.marks || {};
+        var changed = false;
         if (!cloud.synced){
           /* first sync on this device: the account wins where both have a mark,
              this browser fills the gaps, and the union goes back up */
           var merged = Object.assign({}, state, remote);
+          changed = !sameMarks(merged, state);
           state = merged; save();
           cloud.synced = true; try { localStorage.setItem(SYNC, "1"); } catch(e){}
           if (sameMarks(merged, remote)) setSync("Guardado"); else { cloud.dirty = true; push(); }
+        } else if (!sameMarks(state, remote)){
+          state = remote; save(); changed = true; setSync("Guardado");
         } else {
-          state = remote; save(); setSync("Guardado");
+          setSync("Guardado");
         }
-        counts(); render();
+        /* re-render only when the marks or the position moved. The routine pull
+           on tab return usually finds nothing new, and a rebuild would hide the
+           answers you had revealed and reshuffle the options under you. */
+        if (initial || changed){ counts(); render(); }
       })
       .catch(function(){ setSync("Sin conexi\u00f3n", true); });
   }
@@ -498,17 +505,27 @@ footer code{font-family:var(--mono); font-size:.72rem}
   });
   window.addEventListener("pagehide", function(){ if (cloud.on && cloud.dirty) push(true); });
 
-  /* options are shuffled every time a card is drawn, so the position of the
-     right answer carries no information. V/F stays Verdadero / Falso. */
+  /* options are shuffled once per question per visit, so the position of the
+     right answer carries no information across reloads, but a re-render (sync,
+     filter, paging back) shows the card in the order you saw it. V/F stays
+     Verdadero / Falso. */
+  var order = {};
   function displayOptions(q){
     if (q.formato === "verdadero_falso") return q.opciones;
-    var a = q.opciones.slice();
-    for (var i = a.length - 1; i > 0; i--){
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = a[i]; a[i] = a[j]; a[j] = t;
+    var idx = order[q.id];
+    if (!idx){
+      idx = q.opciones.map(function(_, i){ return i; });
+      for (var i = idx.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = idx[i]; idx[i] = idx[j]; idx[j] = t;
+      }
+      order[q.id] = idx;
     }
-    return a;
+    return idx.map(function(i){ return q.opciones[i]; });
   }
+
+  /* cards revealed this visit, by question id, so a re-render keeps them open */
+  var revealed = {};
 
   /* ---- chips: "Todas" + one per tarea, with the real bank counts ---- */
   function buildChips(){
@@ -553,7 +570,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
   function card(q){
     var st = state[q.id] || "new";
     var el = document.createElement("article");
-    el.className = "card" + (hideEl.checked ? "" : " revealed");
+    el.className = "card" + (!hideEl.checked || revealed[q.id] ? " revealed" : "");
     el.setAttribute("data-status", st);
 
     var en = (typeof EN !== "undefined" && EN[q.id]) || null;
@@ -582,6 +599,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
       + '</div>';
 
     el.querySelector(".reveal").addEventListener("click", function(){
+      revealed[q.id] = true;
       el.classList.add("revealed");
     });
     el.querySelector(".known").addEventListener("click", function(){
@@ -602,6 +620,7 @@ footer code{font-family:var(--mono); font-size:.72rem}
     el.setAttribute("data-status", st);
     el.querySelector(".known").setAttribute("aria-pressed", String(st === "known"));
     el.querySelector(".review").setAttribute("aria-pressed", String(st === "review"));
+    revealed[id] = true;
     el.classList.add("revealed");
     counts();
     if (filters.status !== "all" && st !== filters.status) render();
@@ -684,7 +703,10 @@ footer code{font-family:var(--mono); font-size:.72rem}
     page = 1;
     render();
   });
-  hideEl.addEventListener("change", render);
+  hideEl.addEventListener("change", function(){
+    if (hideEl.checked) revealed = {};
+    render();
+  });
   document.getElementById("reset").addEventListener("click", function(){
     if (!confirm("¿Borrar tu progreso de las 300 preguntas?")) return;
     state = {};

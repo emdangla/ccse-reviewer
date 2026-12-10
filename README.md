@@ -69,7 +69,8 @@ How it fits together:
 - First sign-in on a device merges what that browser already had: the account wins
   where both have a mark, the browser fills the gaps, and the union goes back up.
   After that the account is the source of truth; the page pulls on load and whenever
-  the tab comes back into view.
+  the tab comes back into view, and only redraws the cards if the marks actually
+  changed, so revealed answers and option order stay put.
 
 Cloudflare side (account "Em"): Pages project `ccse-reviewer`; D1 database
 `ccse-reviewer` (schema in `db/schema.sql`); `SESSION_SECRET` set on the Pages
