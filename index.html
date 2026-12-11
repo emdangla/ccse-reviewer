@@ -532,8 +532,8 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
 
   /* options are shuffled once per question per visit, so the position of the
      right answer carries no information across reloads, but a re-render (sync,
-     filter, paging back) shows the card in the order you saw it. V/F stays
-     Verdadero / Falso. */
+     filter, paging back) shows the card in the order you saw it. Toggling
+     tapar respuestas reshuffles everything. V/F stays Verdadero / Falso. */
   var order = {};
   function displayOptions(q){
     if (q.formato === "verdadero_falso") return q.opciones;
@@ -730,6 +730,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   });
   hideEl.addEventListener("change", function(){
     if (hideEl.checked) revealed = {};
+    order = {}; /* reshuffle on every toggle, so the slot you just saw the answer in tells you nothing */
     render();
   });
   /* the reset asks first, in the page's own dialog rather than the browser's.
