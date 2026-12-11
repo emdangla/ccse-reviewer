@@ -241,6 +241,20 @@ footer{
 footer p{margin:0 0 6px}
 footer code{font-family:var(--mono); font-size:.72rem}
 
+/* ---------- confirm dialog ---------- */
+dialog.confirm{
+  border:1px solid var(--line); border-radius:var(--radius); padding:0;
+  background:var(--surface); color:var(--ink); box-shadow:var(--shadow);
+  width:min(92vw, 22rem);
+}
+dialog.confirm::backdrop{background:rgba(10,14,28,.5)}
+dialog.confirm form{margin:0; padding:20px 20px 16px; display:flex; flex-direction:column; gap:8px}
+dialog.confirm h2{margin:0; font-family:var(--serif); font-weight:600; font-size:1.25rem; line-height:1.2}
+dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:1.45; text-wrap:pretty}
+.confirm-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:8px}
+.btn.danger{border-color:var(--accent); color:var(--accent); font-weight:600}
+.btn.danger:hover{background:var(--accent); border-color:var(--accent); color:var(--surface)}
+
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important; animation:none !important}
 }
@@ -305,6 +319,17 @@ footer code{font-family:var(--mono); font-size:.72rem}
   <p>Erratum del manual: el solucionario de la p. 100 imprime <code>1125</code> en la casilla de la <code>1025</code>. Aquí está corregido.</p>
   <p>Tu progreso se guarda en este navegador y, si entras con Google, también en tu cuenta, para verlo igual en el móvil y en el ordenador.</p>
 </footer>
+
+<dialog class="confirm" id="confirm-reset" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">&iquest;Seguro?</h2>
+    <p id="confirm-text">Esto borrar&aacute; tu progreso de las 300 preguntas.</p>
+    <div class="confirm-actions">
+      <button type="submit" value="cancel" class="btn" autofocus>Cancelar</button>
+      <button type="submit" value="ok" class="btn danger">S&iacute;, borrar</button>
+    </div>
+  </form>
+</dialog>
 
 <script src="questions.js"></script>
 <script src="translations.js"></script>
@@ -707,14 +732,26 @@ footer code{font-family:var(--mono); font-size:.72rem}
     if (hideEl.checked) revealed = {};
     render();
   });
-  document.getElementById("reset").addEventListener("click", function(){
-    if (!confirm("¿Borrar tu progreso de las 300 preguntas?")) return;
+  /* the reset asks first, in the page's own dialog rather than the browser's.
+     Cancelar is the default, so Enter or Escape never deletes anything. */
+  var dlg = document.getElementById("confirm-reset");
+  function doReset(){
     state = {};
     save();
     counts();
     render();
     schedulePush();
+  }
+  document.getElementById("reset").addEventListener("click", function(){
+    document.getElementById("confirm-text").textContent = cloud.on
+      ? "Esto borrar\u00e1 tu progreso de las 300 preguntas, aqu\u00ed y en tu cuenta de Google."
+      : "Esto borrar\u00e1 tu progreso de las 300 preguntas.";
+    if (typeof dlg.showModal !== "function"){ if (confirm("\u00bfSeguro? Esto borrar\u00e1 tu progreso.")) doReset(); return; }
+    dlg.returnValue = "";
+    dlg.showModal();
   });
+  dlg.addEventListener("close", function(){ if (dlg.returnValue === "ok") doReset(); });
+  dlg.addEventListener("click", function(e){ if (e.target === dlg) dlg.close(); }); /* tap outside = cancel */
 
   buildChips();
   counts();
