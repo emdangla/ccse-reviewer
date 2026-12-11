@@ -5,6 +5,23 @@ Live at https://ccse-reviewer.pages.dev (Cloudflare Pages, deploys on every push
 `main`). `index.html` also opens straight off the disk - then progress stays in that
 browser only.
 
+<p align="center">
+  <img src="docs/light.png" width="49%" alt="Banco CCSE 2027 in the light theme: one chip per tarea, the progress bar, the first question cards">
+  <img src="docs/dark.png" width="49%" alt="The same page in the dark theme">
+</p>
+
+Not affiliated with Instituto Cervantes. An unofficial study aid; see Licence below.
+
+## What's in here
+
+- One HTML file: no framework, no build step, no dependencies. Light and dark themes.
+- An API on Cloudflare Pages Functions with one D1 row per person: Google sign-in with
+  the ID token verified against Google's published keys, a signed HttpOnly session
+  cookie, progress merged across devices.
+- A Python pipeline that parses the official PDF with `pdftotext` and validates counts,
+  ids and option shapes before anything is emitted.
+- English renderings of every question and its correct answer.
+
 ## Where the data comes from
 
 Source of truth: `Spain/CCSE/CCSE study materials 2027/manual-ccse-2027.pdf`
@@ -25,16 +42,19 @@ belongs to `1025`. Corrected in the build. (1025 = b. legislativo, which checks 
 
 ## Regenerating
 
-Needs `pdftotext` (poppler). Run from this folder:
+Needs `pdftotext` (poppler) and the manual PDF, which is not in the repo. Pass its
+path as the first argument, or set `CCSE_PDF`:
 
-    python3 build/parse.py      # questions -> build/questions_raw.json
-    python3 build/solutions.py  # answer key -> build/solutions.json
-    python3 build/emit.py       # merged     -> questions.js
+    python3 build/parse.py "path/to/manual-ccse-2027.pdf"      # questions -> build/questions_raw.json
+    python3 build/solutions.py "path/to/manual-ccse-2027.pdf"  # answer key -> build/solutions.json
+    python3 build/emit.py                                       # merged     -> questions.js
 
 `parse.py` validates as it goes: per-tarea counts, no missing or duplicate ids,
-option counts (3, or 2 for tarea 2's verdadero/falso).
+option counts (3, or 2 for tarea 2's verdadero/falso). `build/extract.py` lists the
+pages that hold questions, for when the page ranges move.
 
-When the 2028 manual lands, update `PDF` and the page ranges in `build/parse.py`.
+When the 2028 manual lands, pass the new PDF and update the page ranges in
+`build/parse.py`.
 
 ## Files
 
@@ -50,6 +70,7 @@ When the 2028 manual lands, update `PDF` and the page ranges in `build/parse.py`
 - `questions.js` - generated. `TAREAS` + `QUESTIONS` as JS globals, not JSON,
   so `index.html` still works when opened directly off the disk (`file://`
   blocks `fetch()` of local files). Don't convert it to JSON.
+- `docs/` - the README screenshots.
 
 ## Sign-in and sync
 
@@ -92,3 +113,11 @@ secret in this flow.
 `.dev.vars` (gitignored) holds a local `SESSION_SECRET` and `GOOGLE_CLIENT_ID`.
 Opening `index.html` directly still works; the sign-in row then just says the
 progress is kept in this browser.
+
+## Licence
+
+The code is MIT (see `LICENSE`). The question text and the answer key in `questions.js`
+are © Instituto Cervantes, from the public *Manual de preparación de la prueba CCSE
+2027*, reproduced here for study; they are not covered by the MIT licence. The English
+renderings in `translations.js` are derived from that text and carry the same caveat.
+This project is not affiliated with or endorsed by Instituto Cervantes.

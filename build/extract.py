@@ -1,6 +1,11 @@
-import re, subprocess, json, sys
+import re, subprocess, json, sys, os
+from pathlib import Path
 
-PDF = "/Users/emmacbook/Library/CloudStorage/GoogleDrive-emdangla@gmail.com/My Drive/Spain/CCSE/CCSE study materials 2027/manual-ccse-2027.pdf"
+# The manual PDF is not in the repo. Pass its path as the first argument or set CCSE_PDF.
+BUILD = Path(__file__).resolve().parent
+PDF = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CCSE_PDF", "")
+if not Path(PDF).is_file():
+    sys.exit(f"usage: python3 {Path(__file__).name} <manual-ccse-2027.pdf>   (or set CCSE_PDF)")
 
 def col(page, x, w):
     return subprocess.run(["pdftotext","-layout","-f",str(page),"-l",str(page),
@@ -17,4 +22,4 @@ for p in range(1,105):
     if len(re.findall(r'(?m)^\s*([1-5]\d{3})\s', t)) >= 3:
         qpages.append(p)
 print("question pages:", qpages, file=sys.stderr)
-json.dump(qpages, open("/Users/emmacbook/dev/ccse-reviewer/build/qpages.json","w"))
+json.dump(qpages, open(BUILD / "qpages.json", "w"))

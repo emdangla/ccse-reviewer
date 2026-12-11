@@ -1,6 +1,9 @@
 import json, io
-qs = json.load(open("/Users/emmacbook/dev/ccse-reviewer/build/questions_raw.json"))
-sol = json.load(open("/Users/emmacbook/dev/ccse-reviewer/build/solutions.json"))
+from pathlib import Path
+
+BUILD = Path(__file__).resolve().parent
+qs = json.load(open(BUILD / "questions_raw.json"))
+sol = json.load(open(BUILD / "solutions.json"))
 sol["1025"] = sol.pop("1125")   # manual typo: solucionario p.100 prints 1125 in the 1025 slot
 
 TAREAS = {1:"Gobierno, legislación y participación ciudadana",
@@ -30,7 +33,7 @@ f.write("const TAREAS = %s;\n\n" % json.dumps(TAREAS, ensure_ascii=False, indent
 f.write("const QUESTIONS = ")
 f.write(json.dumps(out, ensure_ascii=False, indent=1))
 f.write(";\n")
-open("/Users/emmacbook/dev/ccse-reviewer/questions.js","w").write(f.getvalue())
+open(BUILD.parent / "questions.js", "w").write(f.getvalue())
 
 print("300 questions written" if len(out)==300 else "COUNT ERROR %d" % len(out))
 for t in TAREAS: print(f"  tarea {t}: {sum(1 for q in out if q['tarea']==t)}")

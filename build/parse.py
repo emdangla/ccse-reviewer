@@ -1,6 +1,11 @@
-import re, subprocess, json, sys
+import re, subprocess, json, sys, os
+from pathlib import Path
 
-PDF = "/Users/emmacbook/Library/CloudStorage/GoogleDrive-emdangla@gmail.com/My Drive/Spain/CCSE/CCSE study materials 2027/manual-ccse-2027.pdf"
+# The manual PDF is not in the repo. Pass its path as the first argument or set CCSE_PDF.
+BUILD = Path(__file__).resolve().parent
+PDF = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("CCSE_PDF", "")
+if not Path(PDF).is_file():
+    sys.exit(f"usage: python3 {Path(__file__).name} <manual-ccse-2027.pdf>   (or set CCSE_PDF)")
 TAREAS = {1:(range(18,27), "Gobierno, legislación y participación ciudadana"),
           2:(range(33,36), "Derechos y deberes fundamentales"),
           3:(range(44,46), "Organización territorial de España. Geografía física y política"),
@@ -81,4 +86,4 @@ for t,(pages,name) in TAREAS.items():
     allq += got
 
 print("TOTAL:", len(allq), file=sys.stderr)
-json.dump(allq, open("/Users/emmacbook/dev/ccse-reviewer/build/questions_raw.json","w"), ensure_ascii=False, indent=1)
+json.dump(allq, open(BUILD / "questions_raw.json", "w"), ensure_ascii=False, indent=1)
