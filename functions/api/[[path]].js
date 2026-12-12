@@ -6,8 +6,10 @@
  *                        Google's published keys, sets the session cookie, and
  *                        sends the browser back to "/".
  *             DELETE  -> clears the session cookie.
- *   progress  GET     -> { marks, position, updated_at } for the signed-in person
- *             PUT     <- { marks, position }   whole-row replace, last write wins
+ *   progress  GET     -> { marks, fails, position, updated_at } for the signed-in person
+ *             PUT     <- { marks, fails, position }   whole-row replace, last write
+ *                        wins. `fails` left out means "keep the stored counts",
+ *                        so an older cached page cannot wipe them.
  *
  * The session is a signed cookie: base64url(JSON{sub,email,exp}) "." HMAC-SHA256
  * with SESSION_SECRET, 30 days. The person's id is Google's stable `sub`.
@@ -20,6 +22,7 @@ const COOKIE = "ccse_session";
 const SESSION_SECONDS = 30 * 86400;
 const GOOGLE_KEYS = "https://www.googleapis.com/oauth2/v3/certs";
 const MAX_MARKS = 400;
+const MAX_FAILS = 9999;
 
 export async function onRequest({ request, env, params }) {
   const route = (params.path || []).join("/");
@@ -143,10 +146,11 @@ async function progress(request, env) {
   if (!user) return json({ error: "signed out" }, 401);
 
   if (request.method === "GET") {
-    const row = await env.DB.prepare("SELECT marks, position, updated_at FROM progress WHERE user_id = ?")
+    const row = await env.DB.prepare("SELECT marks, fails, position, updated_at FROM progress WHERE user_id = ?")
       .bind(user.sub).first();
     return json({
       marks: row ? JSON.parse(row.marks) : {},
+      fails: row && row.fails ? JSON.parse(row.fails) : {},
       position: row && row.position ? JSON.parse(row.position) : null,
       updated_at: row ? row.updated_at : null,
     });
@@ -158,13 +162,22 @@ async function progress(request, env) {
     const body = await request.json().catch(() => null);
     const marks = validMarks(body && body.marks);
     if (!marks) return json({ error: "bad marks" }, 400);
+    const fails = validFails(body && body.fails);
+    if (fails === null) return json({ error: "bad fails" }, 400);
+    const failsJson = fails === undefined ? null : JSON.stringify(fails);
     const position = validPosition(body && body.position);
     const updated_at = new Date().toISOString();
+    /* failsJson is bound twice: once for the insert, once for the update, so a
+       null (the field was absent) means '{}' on a new row and "leave it alone"
+       on an existing one. */
     await env.DB.prepare(
-      "INSERT INTO progress (user_id, email, marks, position, updated_at) VALUES (?, ?, ?, ?, ?) " +
+      "INSERT INTO progress (user_id, email, marks, fails, position, updated_at) " +
+      "VALUES (?, ?, ?, COALESCE(?, '{}'), ?, ?) " +
       "ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, marks = excluded.marks, " +
+      "fails = COALESCE(?, progress.fails), " +
       "position = excluded.position, updated_at = excluded.updated_at"
-    ).bind(user.sub, user.email, JSON.stringify(marks), position ? JSON.stringify(position) : null, updated_at).run();
+    ).bind(user.sub, user.email, JSON.stringify(marks), failsJson,
+           position ? JSON.stringify(position) : null, updated_at, failsJson).run();
     return json({ updated_at });
   }
 
@@ -181,6 +194,23 @@ function validMarks(m) {
     if (!/^\d{4}$/.test(k)) return null;
     if (m[k] !== "known" && m[k] !== "review") return null;
     out[k] = m[k];
+  }
+  return out;
+}
+
+/* fails: { "1001": 3, ... } - how many times each question was marked repasar.
+   Absent returns undefined, meaning "keep whatever is stored"; present and
+   malformed returns null, which is a 400. */
+function validFails(f) {
+  if (f === undefined || f === null) return undefined;
+  if (typeof f !== "object" || Array.isArray(f)) return null;
+  const keys = Object.keys(f);
+  if (keys.length > MAX_MARKS) return null;
+  const out = {};
+  for (const k of keys) {
+    if (!/^\d{4}$/.test(k)) return null;
+    if (!Number.isInteger(f[k]) || f[k] < 1 || f[k] > MAX_FAILS) return null;
+    out[k] = f[k];
   }
   return out;
 }

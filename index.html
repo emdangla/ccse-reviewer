@@ -187,6 +187,10 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
   font-size:.68rem; letter-spacing:.07em; text-transform:uppercase; font-weight:600;
   color:var(--ink-soft); background:var(--surface-alt); border-radius:99px; padding:2px 8px;
 }
+.fails{
+  font-family:var(--mono); font-size:.68rem; font-weight:600; letter-spacing:.02em;
+  color:var(--flag); background:var(--flag-fill); border-radius:99px; padding:2px 7px;
+}
 .src{font-family:var(--mono); font-size:.68rem; color:var(--ink-faint); margin-left:auto}
 
 .stem{margin:0; font-size:1.02rem; line-height:1.4; text-wrap:pretty}
@@ -298,6 +302,14 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
         <option value="new">Sin marcar</option>
         <option value="review">Marcadas: repasar</option>
         <option value="known">Marcadas: lo sé</option>
+        <option value="failed">Más falladas</option>
+      </select>
+      <select class="filter" id="topn" aria-label="Cuántas repasar" hidden>
+        <option value="5">Top 5</option>
+        <option value="10" selected>Top 10</option>
+        <option value="15">Top 15</option>
+        <option value="20">Top 20</option>
+        <option value="0">Todas</option>
       </select>
       <label class="toggle"><input type="checkbox" id="hide" checked> Tapar respuestas</label>
     </div>
@@ -340,6 +352,13 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   var state = {};
   try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch(e) { state = {}; }
 
+  /* How many times each question has been marked Repasar: { "1001": 3 }. Every
+     Repasar is another fail, so this keeps growing across retries even while
+     the mark itself stays "review". Feeds the "Más falladas" filter. */
+  var FALLOS = "ccse2027.fallos";
+  var fails = {};
+  try { fails = JSON.parse(localStorage.getItem(FALLOS) || "{}"); } catch(e) { fails = {}; }
+
   var filters = { tarea: 0, status: "all", text: "" };
   var PAGE = 10;
   var page = 1;
@@ -353,9 +372,14 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   var chipsEl  = document.getElementById("chips");
   var tallyEl  = document.getElementById("tally");
   var hideEl   = document.getElementById("hide");
+  var topnEl   = document.getElementById("topn");
+  var topN     = +topnEl.value;
 
   function save(){
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(FALLOS, JSON.stringify(fails));
+    } catch(e){}
   }
   var lastPos = "";
   function savePos(){
@@ -436,6 +460,17 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     google.accounts.id.renderButton(gsiEl, { type:"standard", theme:"outline", size:"medium", text:"continue_with", shape:"pill", locale:"es" });
   }
 
+  /* highest count wins per question, and the two key sets are unioned: a fail
+     logged on the phone and one logged here are the same question failed twice
+     in different places, and the bigger tally is the honest one. */
+  function mergeFails(a, b){
+    var out = {}, k;
+    for (k in a) if (a[k] > 0) out[k] = a[k];
+    for (k in b) if (b[k] > 0 && !(out[k] >= b[k])) out[k] = b[k];
+    return out;
+  }
+
+  /* key-for-key equality; used for both the marks and the fail counts */
   function sameMarks(a, b){
     var ka = Object.keys(a), kb = Object.keys(b);
     if (ka.length !== kb.length) return false;
@@ -466,17 +501,20 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
           });
         }
         var remote = d.marks || {};
+        var remoteFails = d.fails || {};
         var changed = false;
         if (!cloud.synced){
           /* first sync on this device: the account wins where both have a mark,
              this browser fills the gaps, and the union goes back up */
           var merged = Object.assign({}, state, remote);
-          changed = !sameMarks(merged, state);
-          state = merged; save();
+          var mergedFails = mergeFails(fails, remoteFails);
+          changed = !sameMarks(merged, state) || !sameMarks(mergedFails, fails);
+          state = merged; fails = mergedFails; save();
           cloud.synced = true; try { localStorage.setItem(SYNC, "1"); } catch(e){}
-          if (sameMarks(merged, remote)) setSync("Guardado"); else { cloud.dirty = true; push(); }
-        } else if (!sameMarks(state, remote)){
-          state = remote; save(); changed = true; setSync("Guardado");
+          if (sameMarks(merged, remote) && sameMarks(mergedFails, remoteFails)) setSync("Guardado");
+          else { cloud.dirty = true; push(); }
+        } else if (!sameMarks(state, remote) || !sameMarks(fails, remoteFails)){
+          state = remote; fails = remoteFails; save(); changed = true; setSync("Guardado");
         } else {
           setSync("Guardado");
         }
@@ -501,7 +539,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     fetch("/api/progress", {
       method:"PUT", credentials:"same-origin", keepalive: !!leaving,
       headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ marks: state, position: { tarea: filters.tarea, page: page } })
+      body: JSON.stringify({ marks: state, fails: fails, position: { tarea: filters.tarea, page: page } })
     })
     .then(function(r){
       if (r.status === 401){ signedOut(); return; }
@@ -552,13 +590,18 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   /* cards revealed this visit, by question id, so a re-render keeps them open */
   var revealed = {};
 
-  /* Entering "Marcadas: repasar" is a fresh attempt at the ones you did not
-     know: every card you had already opened goes back under cover and its
-     options reshuffle, so nothing on screen - no tick, no slot you remember -
-     says which answer was right last time. */
+  /* Entering a retry filter ("Marcadas: repasar", "Más falladas") is a fresh
+     attempt at the ones you did not know: every card you had already opened
+     goes back under cover and its options reshuffle, so nothing on screen - no
+     tick, no slot you remember - says which answer was right last time. The
+     whole filter is covered, not just the page or the tarea on screen, so
+     changing chip, search or top N never uncovers anything. */
   function recover(){
     QUESTIONS.forEach(function(q){
-      if ((state[q.id] || "new") === "review"){
+      var mine = filters.status === "failed"
+        ? fails[q.id] > 0
+        : (state[q.id] || "new") === "review";
+      if (mine){
         delete revealed[q.id];
         delete order[q.id];
       }
@@ -593,7 +636,12 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   function matches(q){
     if (filters.tarea && q.tarea !== filters.tarea) return false;
     var st = state[q.id] || "new";
-    if (filters.status !== "all" && st !== filters.status) return false;
+    /* "Más falladas" asks a different question from the other three: not how
+       the card is marked now but whether it was ever failed, so one you have
+       since learned still turns up in the drill. */
+    if (filters.status === "failed"){
+      if (!(fails[q.id] > 0)) return false;
+    } else if (filters.status !== "all" && st !== filters.status) return false;
     if (filters.text){
       var hay = (q.id + " " + q.pregunta + " " + q.opciones.map(function(o){ return o.texto; }).join(" ")).toLowerCase();
       if (hay.indexOf(filters.text) === -1) return false;
@@ -621,10 +669,13 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
            + TICK + '</li>';
     }).join("");
 
+    var nf = fails[q.id] || 0;
     el.innerHTML =
         '<div class="card-head">'
       +   '<span class="qid">' + q.id + '</span>'
       +   '<span class="badge">Tarea ' + q.tarea + (q.formato === "verdadero_falso" ? ' &middot; V/F' : '') + '</span>'
+      +   '<span class="fails" title="Veces que la has marcado para repasar"'
+      +     (nf ? '' : ' hidden') + '>&times;' + nf + '</span>'
       +   '<span class="src">manual p. ' + q.pagina + '</span>'
       + '</div>'
       + '<p class="stem">' + esc(q.pregunta) + '</p>'
@@ -651,17 +702,32 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
 
   function setStatus(id, want, el){
     var now = state[id] || "new";
-    if (now === want) { delete state[id]; } else { state[id] = want; }
+    if (want === "review"){
+      /* Repasar always counts another fail and leaves the card marked, so a
+         question missed again on a retry moves up "Más falladas". Lo sé is the
+         way out of repasar; clicking it twice returns a card to sin marcar. */
+      state[id] = "review";
+      fails[id] = (fails[id] || 0) + 1;
+    } else if (now === want){
+      delete state[id];
+    } else {
+      state[id] = want;
+    }
     save();
     schedulePush();
     var st = state[id] || "new";
     el.setAttribute("data-status", st);
     el.querySelector(".known").setAttribute("aria-pressed", String(st === "known"));
     el.querySelector(".review").setAttribute("aria-pressed", String(st === "review"));
+    var fb = el.querySelector(".fails");
+    fb.innerHTML = "&times;" + (fails[id] || 0);
+    fb.hidden = !fails[id];
     revealed[id] = true;
     el.classList.add("revealed");
     counts();
-    if (filters.status !== "all" && st !== filters.status) render();
+    /* on "Más falladas" the card keeps its place in the list, so only the other
+       filters re-render a card out of view */
+    if (filters.status !== "all" && filters.status !== "failed" && st !== filters.status) render();
   }
 
   function counts(){
@@ -684,6 +750,12 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
 
   function render(){
     var shown = QUESTIONS.filter(matches);
+    if (filters.status === "failed"){
+      shown.sort(function(a, b){
+        return (fails[b.id] - fails[a.id]) || (a.id < b.id ? -1 : 1);
+      });
+      if (topN) shown = shown.slice(0, topN);
+    }
     var pages = Math.max(1, Math.ceil(shown.length / PAGE));
     if (page > pages) page = pages;
     if (page < 1) page = 1;
@@ -739,7 +811,13 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   document.getElementById("status").addEventListener("change", function(e){
     filters.status = e.target.value;
     page = 1;
-    if (filters.status === "review") recover();
+    topnEl.hidden = filters.status !== "failed";
+    if (filters.status === "review" || filters.status === "failed") recover();
+    render();
+  });
+  topnEl.addEventListener("change", function(e){
+    topN = +e.target.value;
+    page = 1;
     render();
   });
   hideEl.addEventListener("change", function(){
@@ -752,6 +830,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   var dlg = document.getElementById("confirm-reset");
   function doReset(){
     state = {};
+    fails = {};
     save();
     counts();
     render();
