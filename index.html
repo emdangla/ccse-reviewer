@@ -552,6 +552,19 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   /* cards revealed this visit, by question id, so a re-render keeps them open */
   var revealed = {};
 
+  /* Entering "Marcadas: repasar" is a fresh attempt at the ones you did not
+     know: every card you had already opened goes back under cover and its
+     options reshuffle, so nothing on screen - no tick, no slot you remember -
+     says which answer was right last time. */
+  function recover(){
+    QUESTIONS.forEach(function(q){
+      if ((state[q.id] || "new") === "review"){
+        delete revealed[q.id];
+        delete order[q.id];
+      }
+    });
+  }
+
   /* ---- chips: "Todas" + one per tarea, with the real bank counts ---- */
   function buildChips(){
     var defs = [{ t:0, label:"Todas", n:QUESTIONS.length }];
@@ -726,6 +739,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   document.getElementById("status").addEventListener("change", function(e){
     filters.status = e.target.value;
     page = 1;
+    if (filters.status === "review") recover();
     render();
   });
   hideEl.addEventListener("change", function(){
