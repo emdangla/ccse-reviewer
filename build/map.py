@@ -356,7 +356,65 @@ ORGANOS = {
                   1074, 1084, 1094, 1095, 1099, 1109, 1114, 1115, 1116, 1120, 2034],
 }
 
-CHULETAS = [LENGUAS, COMUNIDADES, ORGANOS]
+# Manual pp. 12-14. The point the drawing has to carry: the three levels are not a
+# chain of command - each governs its own interests - so they are stacked as equals.
+ADMINISTRACION = {
+    "id": "administracion",
+    "titulo": "La Administración: sus tres niveles",
+    "pagina": 12,
+    "entrada": "Desde la Constitución de 1978, España se organiza en comunidades "
+               "autónomas, provincias y municipios. La Administración se distingue en "
+               "tres niveles: central, autonómica y local.",
+    "en": "Since the 1978 Constitution, Spain has been organised into autonomous "
+          "communities, provinces and municipalities. The Administration has three "
+          "levels: central (the State), regional (the autonomous communities) and local "
+          "(provinces and municipalities). Each level governs its own interests - none "
+          "answers to another. The State keeps nationality, immigration, foreign affairs "
+          "and the administration of justice; the communities run health and education; "
+          "the town halls run water, street lighting and local facilities.",
+    "niveles": [
+        {"clase": "central", "titulo": "Administración central", "pie": "del Estado",
+         "grupos": [{"rotulo": None, "cajas": [
+             ("Gobierno y ministerios", "dirigen la Administración del Estado"),
+             ("Delegado del Gobierno", "el representante del Estado en cada comunidad autónoma")]}],
+         "competencias": "nacionalidad, extranjería, inmigración, emigración, las relaciones "
+                         "internacionales y la administración de justicia."},
+        {"clase": "autonomica", "titulo": "Administración autonómica",
+         "pie": "17 comunidades y 2 ciudades autónomas",
+         "grupos": [{"rotulo": None, "cajas": [
+             ("Asamblea legislativa", "el parlamento autonómico, elegido en las elecciones autonómicas"),
+             ("Consejo de gobierno", "el presidente y los consejeros"),
+             ("Presidente", "dirige la comunidad y la representa")]}],
+         "competencias": "la sanidad, la educación y la enseñanza de las lenguas cooficiales. "
+                         "Su ley institucional básica es el Estatuto de Autonomía."},
+        {"clase": "local", "titulo": "Administración local", "pie": "provincias y municipios",
+         "grupos": [
+             {"rotulo": "Provincias · 50", "cajas": [
+                 ("Diputación", "el órgano de gobierno de la provincia"),
+                 ("Cabildos", "en Canarias, en vez de diputaciones"),
+                 ("Consejos insulares", "en las Islas Baleares")]},
+             {"rotulo": "Municipios · 8132", "cajas": [
+                 ("Ayuntamiento", "el alcalde y los concejales, elegidos en las elecciones municipales")]}],
+         "competencias": "el suministro de agua y el alumbrado, el urbanismo, el medio ambiente, "
+                         "el patrimonio histórico y las instalaciones culturales y deportivas."},
+    ],
+    "notas": [
+        "En cada nivel las entidades de gobierno tienen autonomía para gestionar sus "
+        "propios intereses: un nivel no manda sobre otro.",
+        "El órgano de gobierno de la provincia es la Diputación, salvo en Canarias, donde "
+        "son los cabildos, y en Baleares, donde son los consejos insulares.",
+        "Las comunidades autónomas de una sola provincia, como Madrid, Murcia o La Rioja, "
+        "no tienen diputación.",
+        "En las elecciones autonómicas se vota a la asamblea legislativa de la comunidad; "
+        "en las municipales, a alcaldes y concejales.",
+        "Las leyes nacionales se publican en el Boletín Oficial del Estado (BOE), y cada "
+        "comunidad autónoma tiene además su propio boletín.",
+    ],
+    "preguntas": [1012, 1019, 1020, 1022, 1031, 1035, 1051, 1088, 1089, 1092,
+                  1096, 1098, 1101, 1102, 1104, 1105, 1106, 1107, 1108, 1117],
+}
+
+CHULETAS = [LENGUAS, COMUNIDADES, ORGANOS, ADMINISTRACION]
 # ---- the drawing -------------------------------------------------------
 
 VB_W, VB_H = 720, 620
@@ -389,6 +447,22 @@ def organigrama(spec):
                      % (p["rotulo"], "".join(_caja("", t, d) for t, d in p["cuelgan"])))
         o.append('</section>')
     o += ['</div>', _caja("aparte", *spec["aparte"]), '</figure>']
+    return "".join(o)
+
+def niveles(spec):
+    """The three levels of the Administración. Stacked bands of equal weight, not
+       nested or indented: the manual is explicit that each level governs its own
+       interests, so a drawing that made one sit under another would teach a lie."""
+    o = ['<figure class="niveles">']
+    for n in spec:
+        o.append('<section class="nivel %s"><h3>%s<small>%s</small></h3>' % (n["clase"], n["titulo"], n["pie"]))
+        for g in n["grupos"]:
+            if g["rotulo"]:
+                o.append('<p class="rotulo">%s</p>' % g["rotulo"])
+            o.append('<div class="cajas">%s</div>'
+                     % "".join(_caja("", t, d) for t, d in g["cajas"]))
+        o.append('<p class="competencias"><b>Se encarga de</b> %s</p></section>' % n["competencias"])
+    o.append('</figure>')
     return "".join(o)
 
 def mapa(F, m):
@@ -452,14 +526,21 @@ def main():
             missing = [n for n in list(c["mapa"]["grupo"]) + [CANARIAS] if n not in F]
             if missing:
                 sys.exit("%s: not in the source data: %s" % (c["id"], ", ".join(missing)))
-        ficha = {k: v for k, v in c.items() if k not in ("mapa", "organigrama")}
-        ficha["figura"] = mapa(F, c["mapa"]) if "mapa" in c else organigrama(c["organigrama"])
-        ficha["leyenda"] = [{"clase": k, "titulo": t, "detalle": d} for k, t, d in c["leyenda"]]
+        ficha = {k: v for k, v in c.items() if k not in ("mapa", "organigrama", "niveles")}
+        if "mapa" in c:
+            ficha["figura"] = mapa(F, c["mapa"])
+        elif "organigrama" in c:
+            ficha["figura"] = organigrama(c["organigrama"])
+        else:
+            ficha["figura"] = niveles(c["niveles"])
+        ficha["leyenda"] = [{"clase": k, "titulo": t, "detalle": d} for k, t, d in c.get("leyenda", [])]
         fichas.append(ficha)
 
     # a chuleta that points at a question which is not in the bank is worse than
     # one that points at none, so the build refuses to write it
-    ids = set(int(m) for m in re.findall(r'"id":\s*(\d+)', (BUILD.parent / "questions.js").read_text()))
+    banco = re.findall(r'"id":\s*(\d+),\s*"tarea":\s*(\d+)', (BUILD.parent / "questions.js").read_text())
+    tarea_de = {int(i): int(t) for i, t in banco}
+    ids = set(tarea_de)
     seen = {}
     for f in fichas:
         for q in f["preguntas"]:
@@ -481,8 +562,14 @@ def main():
     (BUILD.parent / "extras.js").write_text(out)
     print("extras.js: %d chuletas, %.1f KB" % (len(fichas), len(out) / 1024), file=sys.stderr)
     for f in fichas:
-        print("  %-13s p.%-3d %2d preguntas  figura %.1f KB"
+        print("  %-15s p.%-3d %2d preguntas  figura %.1f KB"
               % (f["id"], f["pagina"], len(f["preguntas"]), len(f["figura"]) / 1024), file=sys.stderr)
+    # what is still uncovered is the useful half of this report
+    print("  covered: %d of %d questions" % (len(seen), len(ids)), file=sys.stderr)
+    for t in sorted(set(tarea_de.values())):
+        total = sum(1 for q, tt in tarea_de.items() if tt == t)
+        hecho = sum(1 for q in seen if tarea_de[q] == t)
+        print("    tarea %d: %2d/%d" % (t, hecho, total), file=sys.stderr)
 
 if __name__ == "__main__":
     main()

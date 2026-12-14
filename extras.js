@@ -295,5 +295,43 @@ const CHULETAS = [
    2034
   ],
   "figura": "<figure class=\"organigrama\"><div class=\"caja corona\"><b>El rey</b><small>Jefe del Estado · modera el funcionamiento de las instituciones · mando supremo de las Fuerzas Armadas</small></div><div class=\"poderes\"><section class=\"poder leg\"><h3>Poder legislativo</h3><div class=\"caja principal\"><b>Cortes Generales</b><small>el nombre oficial del Parlamento</small></div><div class=\"hijos\"><div class=\"caja \"><b>Congreso de los Diputados</b><small>350 diputados, por provincias</small></div><div class=\"caja \"><b>Senado</b><small>266 senadores · cámara territorial</small></div></div><p class=\"rotulo\">Dependen de las Cortes Generales</p><div class=\"cuelgan\"><div class=\"caja \"><b>Defensor del Pueblo</b><small>quejas contra la Administración</small></div><div class=\"caja \"><b>Tribunal de Cuentas</b><small>finanzas y presupuestos</small></div></div></section><section class=\"poder eje\"><h3>Poder ejecutivo</h3><div class=\"caja principal\"><b>Gobierno</b><small>el órgano superior del poder ejecutivo</small></div><div class=\"hijos\"><div class=\"caja \"><b>Presidente</b><small>vive en la Moncloa</small></div><div class=\"caja \"><b>Vicepresidentes</b></div><div class=\"caja \"><b>Ministros</b></div></div><p class=\"rotulo\">Órganos consultivos del Gobierno</p><div class=\"cuelgan\"><div class=\"caja \"><b>Consejo de Estado</b><small>y el Consejo Económico y Social</small></div></div></section><section class=\"poder jud\"><h3>Poder judicial</h3><div class=\"caja principal\"><b>Jueces y magistrados</b><small>administran la justicia</small></div><p class=\"rotulo\">Su órgano de gobierno</p><div class=\"cuelgan\"><div class=\"caja \"><b>Consejo General del Poder Judicial</b><small>garantiza la independencia de jueces y tribunales</small></div></div></section></div><div class=\"caja aparte\"><b>Tribunal Constitucional</b><small>Interpreta la Constitución · es independiente de los poderes del Estado</small></div></figure>"
+ },
+ {
+  "id": "administracion",
+  "titulo": "La Administración: sus tres niveles",
+  "pagina": 12,
+  "entrada": "Desde la Constitución de 1978, España se organiza en comunidades autónomas, provincias y municipios. La Administración se distingue en tres niveles: central, autonómica y local.",
+  "en": "Since the 1978 Constitution, Spain has been organised into autonomous communities, provinces and municipalities. The Administration has three levels: central (the State), regional (the autonomous communities) and local (provinces and municipalities). Each level governs its own interests - none answers to another. The State keeps nationality, immigration, foreign affairs and the administration of justice; the communities run health and education; the town halls run water, street lighting and local facilities.",
+  "notas": [
+   "En cada nivel las entidades de gobierno tienen autonomía para gestionar sus propios intereses: un nivel no manda sobre otro.",
+   "El órgano de gobierno de la provincia es la Diputación, salvo en Canarias, donde son los cabildos, y en Baleares, donde son los consejos insulares.",
+   "Las comunidades autónomas de una sola provincia, como Madrid, Murcia o La Rioja, no tienen diputación.",
+   "En las elecciones autonómicas se vota a la asamblea legislativa de la comunidad; en las municipales, a alcaldes y concejales.",
+   "Las leyes nacionales se publican en el Boletín Oficial del Estado (BOE), y cada comunidad autónoma tiene además su propio boletín."
+  ],
+  "preguntas": [
+   1012,
+   1019,
+   1020,
+   1022,
+   1031,
+   1035,
+   1051,
+   1088,
+   1089,
+   1092,
+   1096,
+   1098,
+   1101,
+   1102,
+   1104,
+   1105,
+   1106,
+   1107,
+   1108,
+   1117
+  ],
+  "figura": "<figure class=\"niveles\"><section class=\"nivel central\"><h3>Administración central<small>del Estado</small></h3><div class=\"cajas\"><div class=\"caja \"><b>Gobierno y ministerios</b><small>dirigen la Administración del Estado</small></div><div class=\"caja \"><b>Delegado del Gobierno</b><small>el representante del Estado en cada comunidad autónoma</small></div></div><p class=\"competencias\"><b>Se encarga de</b> nacionalidad, extranjería, inmigración, emigración, las relaciones internacionales y la administración de justicia.</p></section><section class=\"nivel autonomica\"><h3>Administración autonómica<small>17 comunidades y 2 ciudades autónomas</small></h3><div class=\"cajas\"><div class=\"caja \"><b>Asamblea legislativa</b><small>el parlamento autonómico, elegido en las elecciones autonómicas</small></div><div class=\"caja \"><b>Consejo de gobierno</b><small>el presidente y los consejeros</small></div><div class=\"caja \"><b>Presidente</b><small>dirige la comunidad y la representa</small></div></div><p class=\"competencias\"><b>Se encarga de</b> la sanidad, la educación y la enseñanza de las lenguas cooficiales. Su ley institucional básica es el Estatuto de Autonomía.</p></section><section class=\"nivel local\"><h3>Administración local<small>provincias y municipios</small></h3><p class=\"rotulo\">Provincias · 50</p><div class=\"cajas\"><div class=\"caja \"><b>Diputación</b><small>el órgano de gobierno de la provincia</small></div><div class=\"caja \"><b>Cabildos</b><small>en Canarias, en vez de diputaciones</small></div><div class=\"caja \"><b>Consejos insulares</b><small>en las Islas Baleares</small></div></div><p class=\"rotulo\">Municipios · 8132</p><div class=\"cajas\"><div class=\"caja \"><b>Ayuntamiento</b><small>el alcalde y los concejales, elegidos en las elecciones municipales</small></div></div><p class=\"competencias\"><b>Se encarga de</b> el suministro de agua y el alumbrado, el urbanismo, el medio ambiente, el patrimonio histórico y las instalaciones culturales y deportivas.</p></section></figure>",
+  "leyenda": []
  }
 ];
