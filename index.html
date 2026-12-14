@@ -30,6 +30,11 @@
   --m-cat:#E7A44D;
   --m-val:#DF8971;
   --m-aran:#8B6BC9;
+  --m-c1:#E3EAF4;
+  --m-c2:#CFE0D6;
+  --m-c3:#EADFC9;
+  --m-c4:#E0D7E9;
+  --m-c5:#CFE2E8;
   --shadow:0 1px 2px rgba(22,32,58,.06), 0 6px 18px rgba(22,32,58,.05);
   --radius:10px;
   --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
@@ -59,6 +64,11 @@
     --m-cat:#7E5727;
     --m-val:#7F4239;
     --m-aran:#8A70C0;
+    --m-c1:#28324E;
+    --m-c2:#27423A;
+    --m-c3:#443A28;
+    --m-c4:#3A3050;
+    --m-c5:#23404A;
     --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   }
 }
@@ -84,6 +94,11 @@
   --m-cat:#7E5727;
   --m-val:#7F4239;
   --m-aran:#8A70C0;
+  --m-c1:#28324E;
+  --m-c2:#27423A;
+  --m-c3:#443A28;
+  --m-c4:#3A3050;
+  --m-c5:#23404A;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
 }
 
@@ -261,6 +276,12 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .mapa .cat{fill:var(--m-cat)}
 .mapa .val{fill:var(--m-val)}
 .mapa .nav{fill:url(#vasco)}
+.mapa .c1{fill:var(--m-c1)}
+.mapa .c2{fill:var(--m-c2)}
+.mapa .c3{fill:var(--m-c3)}
+.mapa .c4{fill:var(--m-c4)}
+.mapa .c5{fill:var(--m-c5)}
+.mapa .capital circle, .mapa circle.capital{fill:var(--ink); stroke:var(--surface); stroke-width:1.5}
 .mapa .f-nav-bg{fill:var(--m-cas)}
 .mapa .f-nav-raya{stroke:var(--m-eus); stroke-width:4.5}
 .mapa .inset rect{fill:var(--surface); stroke:var(--line-strong); stroke-width:1.3}
@@ -271,10 +292,13 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .mapa .et{fill:var(--ink)}
 .mapa .et-n{font-size:19px; font-weight:600}
 .mapa .et-l{font-size:16px; fill:var(--ink-soft)}
-/* the map scales with the column, so on a phone the type has to grow in user units */
+.mapa .et.chica .et-n{font-size:15px}   /* Madrid, La Rioja: too small to hold full size */
+/* The map scales with the column, so on a phone the type has to grow in user
+   units - but only where there is room. The comunidades map already runs 16
+   labels at 6 px of slack, so it keeps its size and the column does the work. */
 @media (max-width:560px){
-  .mapa .et-n{font-size:25px}
-  .mapa .et-l{font-size:21px}
+  .mapa-lenguas .et-n{font-size:25px}
+  .mapa-lenguas .et-l{font-size:21px}
   .mapa .inset-t{font-size:20px}
 }
 
@@ -282,7 +306,7 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 @media (min-width:560px){ .leyenda{grid-template-columns:1fr 1fr} }
 .leyenda li{display:flex; gap:9px; font-size:.88rem; line-height:1.35}
 .leyenda b{font-weight:600}
-.leyenda .donde{color:var(--ink-faint)}
+.leyenda .detalle{color:var(--ink-faint)}
 .swatch{flex:0 0 auto; width:15px; height:15px; margin-top:2px; border-radius:4px; border:1px solid var(--line-strong)}
 .swatch.cas{background:var(--m-cas)}
 .swatch.gal{background:var(--m-gal)}
@@ -291,6 +315,15 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .swatch.val{background:var(--m-val)}
 .swatch.nav{background:repeating-linear-gradient(45deg, var(--m-cas) 0 4px, var(--m-eus) 4px 7px)}
 .swatch.aran{background:none; border:3px solid var(--m-aran); border-radius:50%}
+
+/* a legend with no swatches is a table: the names in one column, the answer in the other */
+.leyenda.tabla{grid-template-columns:1fr; gap:8px 18px}
+.leyenda.tabla li{display:flex; flex-direction:column; gap:1px}
+.leyenda.tabla .detalle{color:var(--ink-soft)}
+@media (min-width:560px){
+  .leyenda.tabla{grid-template-columns:max-content 1fr; gap:6px 18px}
+  .leyenda.tabla li{display:contents}
+}
 
 .notas{margin:0; padding-left:17px; display:flex; flex-direction:column; gap:5px;
   font-size:.86rem; line-height:1.45; color:var(--ink-soft)}
@@ -854,9 +887,13 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   function ficha(c){
     var el = document.createElement("article");
     el.className = "card ficha";
+    /* with swatches it is a map key, two up; without, it is a table of answers */
+    var conSwatch = c.leyenda.some(function(l){ return l.clase; });
     var leyenda = c.leyenda.map(function(l){
-      return '<li><span class="swatch ' + l.clase + '"></span>'
-           + '<span><b>' + esc(l.lengua) + '</b> <span class="donde">' + esc(l.donde) + '</span></span></li>';
+      return conSwatch
+        ? '<li><span class="swatch ' + l.clase + '"></span>'
+          + '<span><b>' + esc(l.titulo) + '</b> <span class="detalle">' + esc(l.detalle) + '</span></span></li>'
+        : '<li><b>' + esc(l.titulo) + '</b><span class="detalle">' + esc(l.detalle) + '</span></li>';
     }).join("");
     var notas = c.notas.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join("");
     el.innerHTML =
@@ -867,7 +904,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
       + '<h2>' + esc(c.titulo) + '</h2>'
       + '<p class="entrada">' + esc(c.entrada) + '</p>'
       + c.svg
-      + '<ul class="leyenda">' + leyenda + '</ul>'
+      + '<ul class="leyenda' + (conSwatch ? '' : ' tabla') + '">' + leyenda + '</ul>'
       + '<ul class="notas">' + notas + '</ul>'
       + '<p class="en"><span class="en-tag">EN</span>' + esc(c.en) + '</p>'
       + '<div class="card-foot"><button type="button" class="btn reveal">'

@@ -1,12 +1,16 @@
-# Builds the Spain map used by the "Lenguas cooficiales" chuleta into extras.js.
+# Builds the chuletas - the reference cards in extras.js - and the Spain maps
+# two of them carry.
 #
 # Geometry: Code for America, "Click That 'Hood" (MIT), spain-communities.geojson
-#   https://github.com/codeforgermany/click_that_hood  -> public/data/spain-communities.geojson
+#   https://github.com/codeforgermany/click_that_hood  -> public/data/
 # The 1.2 MB source is not in the repo. Pass its path, or let the script fetch it.
 #
 # What it does: projects lon/lat, throws away islets, simplifies the outlines
 # (Douglas-Peucker) and rounds to one decimal, so 19 communities land in ~20 KB
 # of path data instead of 1.2 MB. The Canaries are drawn separately, in an inset.
+#
+# Every fact here comes from the manual. Where the manual and the usual published
+# maps disagree, the manual wins - that is what the exam marks against.
 
 import json, math, os, sys, urllib.request
 from pathlib import Path
@@ -15,55 +19,8 @@ BUILD = Path(__file__).resolve().parent
 URL = ("https://raw.githubusercontent.com/codeforgermany/click_that_hood"
        "/main/public/data/spain-communities.geojson")
 
-# ---- the chuleta's own copy, Spanish first. Edit here, not in extras.js ----
-
-GRUPO = {               # community -> language group (anything missing is castellano only)
-    "Galicia":    "gal",
-    "Pais Vasco": "eus",
-    "Navarra":    "nav",
-    "Cataluña":   "cat",
-    "Baleares":   "cat",
-    "Valencia":   "val",
-}
-
-CANARIAS = "Canarias"   # drawn in its own inset box, far off the peninsula
-
-# The card's own words. Everything here follows the manual's p. 9, which lists:
-# Galicia (gallego), Navarra y Pais Vasco (vasco o euskera), Cataluna (catalan y
-# aranes), Islas Baleares (catalan), Comunidad Valenciana (catalan o valenciano).
-CHULETA = {
-    "id": "lenguas",
-    "titulo": "Lenguas cooficiales",
-    "pagina": 9,
-    "entrada": "El castellano, o español, es la lengua oficial de todo el Estado. "
-               "Las demás lenguas españolas son también oficiales en las comunidades "
-               "autónomas donde se usan, de acuerdo con sus respectivos estatutos.",
-    "en": "Castilian, or Spanish, is the official language of the whole state. The other "
-          "Spanish languages are also official in the autonomous communities that use them, "
-          "as their Statutes of Autonomy provide: Galician in Galicia, Basque in the Basque "
-          "Country and Navarre, Catalan in Catalonia and the Balearic Islands, Catalan or "
-          "Valencian in the Valencian Community, and Aranese in Catalonia.",
-    "leyenda": [
-        ("cas",  "Solo castellano",      "Y también Canarias, Ceuta y Melilla"),
-        ("gal",  "Gallego",              "Galicia"),
-        ("eus",  "Vasco o euskera",      "País Vasco"),
-        ("nav",  "Vasco o euskera",      "Navarra, la parte rayada"),
-        ("cat",  "Catalán",              "Cataluña e Islas Baleares"),
-        ("val",  "Catalán o valenciano", "Comunidad Valenciana"),
-        ("aran", "Aranés",               "Cataluña, en el Valle de Arán"),
-    ],
-    "notas": [
-        "La Constitución da a todos los españoles el derecho de usar el castellano y el "
-        "deber de conocerlo.",
-        "El manual nombra a Navarra junto al País Vasco, sin más. Por ley foral el euskera "
-        "solo es cooficial en la zona vascófona del norte, que aquí va rayada; para el "
-        "examen basta con Navarra = euskera.",
-        "Si preguntan dónde se habla aranés, la respuesta del examen es Cataluña, no el "
-        "Valle de Arán.",
-        "La enseñanza de las lenguas cooficiales es competencia de cada comunidad autónoma.",
-    ],
-    "preguntas": [1006, 1032, 1033, 1034, 1036, 1059, 1110],
-}
+CANARIAS = "Canarias"           # drawn in its own inset box, far off the peninsula
+APARTE = (CANARIAS, "Ceuta", "Melilla")   # not in the main map's frame
 
 # ---- geometry ----------------------------------------------------------
 
@@ -154,40 +111,194 @@ def centroid(feature, place, min_area):
     a *= 0.5
     return (cx / (6 * a), cy / (6 * a)) if a else pts[0]
 
+# ---- the cards' own copy, Spanish first. Edit here, not in extras.js ----
+
+PATRON_VASCO = ('<defs><pattern id="vasco" width="9" height="9" patternUnits="userSpaceOnUse" '
+                'patternTransform="rotate(45)"><rect width="9" height="9" class="f-nav-bg"/>'
+                '<line x1="0" y1="0" x2="0" y2="9" class="f-nav-raya"/></pattern></defs>')
+
+LENGUAS = {
+    "id": "lenguas",
+    "titulo": "Lenguas cooficiales",
+    "pagina": 9,
+    "entrada": "El castellano, o español, es la lengua oficial de todo el Estado. "
+               "Las demás lenguas españolas son también oficiales en las comunidades "
+               "autónomas donde se usan, de acuerdo con sus respectivos estatutos.",
+    "en": "Castilian, or Spanish, is the official language of the whole state. The other "
+          "Spanish languages are also official in the autonomous communities that use them, "
+          "as their Statutes of Autonomy provide: Galician in Galicia, Basque in the Basque "
+          "Country and Navarre, Catalan in Catalonia and the Balearic Islands, Catalan or "
+          "Valencian in the Valencian Community, and Aranese in Catalonia.",
+    "leyenda": [
+        ("cas",  "Solo castellano",      "Y también Canarias, Ceuta y Melilla"),
+        ("gal",  "Gallego",              "Galicia"),
+        ("eus",  "Vasco o euskera",      "País Vasco"),
+        ("nav",  "Vasco o euskera",      "Navarra, la parte rayada"),
+        ("cat",  "Catalán",              "Cataluña e Islas Baleares"),
+        ("val",  "Catalán o valenciano", "Comunidad Valenciana"),
+        ("aran", "Aranés",               "Cataluña, en el Valle de Arán"),
+    ],
+    "notas": [
+        "La Constitución da a todos los españoles el derecho de usar el castellano y el "
+        "deber de conocerlo.",
+        "El manual nombra a Navarra junto al País Vasco, sin más. Por ley foral el euskera "
+        "solo es cooficial en la zona vascófona del norte, que aquí va rayada; para el "
+        "examen basta con Navarra = euskera.",
+        "Si preguntan dónde se habla aranés, la respuesta del examen es Cataluña, no el "
+        "Valle de Arán.",
+        "La enseñanza de las lenguas cooficiales es competencia de cada comunidad autónoma.",
+    ],
+    "preguntas": [1006, 1032, 1033, 1034, 1036, 1059, 1110],
+    "mapa": {
+        "id": "mapa-lenguas",
+        "titulo": "Mapa de las lenguas cooficiales de España",
+        "desc": "El castellano es oficial en toda Espana. Ademas son cooficiales: el gallego "
+                "en Galicia, el euskera en el Pais Vasco y en la zona vascofona del norte de "
+                "Navarra, el catalan en Cataluna y Baleares, el valenciano en la Comunidad "
+                "Valenciana y el aranes en el Valle de Aran (Cataluna).",
+        "defs": PATRON_VASCO,
+        "defecto": "cas",
+        "grupo": {"Galicia": "gal", "Pais Vasco": "eus", "Navarra": "nav",
+                  "Cataluña": "cat", "Baleares": "cat", "Valencia": "val"},
+        # a comarca, far too small to fill, so it is pinned instead
+        "pins": [(0.78, 42.72, "aran", 7, (636, 54))],
+        "etiquetas": [
+            ("Galicia",    ["Galicia", "gallego"],                      78, 150, "middle", None),
+            ("Pais Vasco", ["País Vasco", "vasco o euskera"],          250,  40, "middle", (250, 48, 352, 113)),
+            ("Navarra",    ["Navarra", "vasco o euskera"],             452,  30, "middle", (452, 38, 401, 135)),
+            ("Cataluña",   ["Cataluña", "catalán y aranés"],           596, 214, "middle", None),
+            ("Baleares",   ["Baleares", "catalán"],                    640, 316, "middle", None),
+            ("Valencia",   ["C. Valenciana", "catalán o valenciano"],  608, 466, "middle", (527, 470, 497, 452)),
+            ("Val d'Aran", ["Val d'Aran", "aranés"],                   636,  44, "middle", None),
+        ],
+    },
+}
+
+# Tabla 4 of the manual, pp. 41-43, verbatim on the four cases that trip people:
+# Canarias shares its capitality, Castilla y Leon and the Pais Vasco have none
+# declared, and the Galicia cell is simply blank - only question 3007 fills it.
+CAPITALES = [
+    ("Andalucía",                "Sevilla"),
+    ("Aragón",                   "Zaragoza"),
+    ("Principado de Asturias",   "Oviedo"),
+    ("Islas Baleares",           "Palma"),
+    ("Canarias",                 "Capitalidad compartida: Las Palmas de Gran Canaria y Santa Cruz de Tenerife"),
+    ("Cantabria",                "Santander"),
+    ("Castilla-La Mancha",       "Toledo"),
+    ("Castilla y León",          "No hay capital oficial; la sede está en Valladolid"),
+    ("Cataluña",                 "Barcelona"),
+    ("Comunidad de Madrid",      "Madrid"),
+    ("Comunidad Foral de Navarra", "Pamplona"),
+    ("Comunidad Valenciana",     "Valencia"),
+    ("Extremadura",              "Mérida"),
+    ("Galicia",                  "Santiago de Compostela"),
+    ("La Rioja",                 "Logroño"),
+    ("País Vasco",               "No declarada; la sede está en Vitoria-Gasteiz"),
+    ("Región de Murcia",         "Murcia"),
+]
+
+# lon, lat of each capital, for the dots on the map
+SEDES = [(-5.9845, 37.3891), (-0.8891, 41.6488), (-5.8448, 43.3619), (2.6502, 39.5696),
+         (-3.8099, 43.4623), (-4.0273, 39.8628), (-4.7245, 41.6523), (2.1734, 41.3851),
+         (-3.7038, 40.4168), (-1.6432, 42.8125), (-0.3763, 39.4699), (-6.3437, 38.9165),
+         (-8.5448, 42.8782), (-2.4450, 42.4650), (-2.6730, 42.8467), (-1.1307, 37.9922)]
+SEDES_CANARIAS = [(-15.4134, 28.1235), (-16.2546, 28.4636)]
+
+COMUNIDADES = {
+    "id": "comunidades",
+    "titulo": "Comunidades autónomas y sus capitales",
+    "pagina": 41,
+    "entrada": "España se divide en 17 comunidades autónomas y 2 ciudades autónomas, "
+               "Ceuta y Melilla. Las comunidades se dividen en 50 provincias.",
+    "en": "Spain is divided into 17 autonomous communities and 2 autonomous cities, Ceuta "
+          "and Melilla, on the north coast of Africa. The communities are divided into 50 "
+          "provinces. Andalusia is the most populated community. The dot on the map marks "
+          "each community's capital.",
+    "leyenda": [("", c, cap) for c, cap in CAPITALES],
+    "notas": [
+        "Dos comunidades no tienen capital en el manual: Castilla y León no tiene capital "
+        "oficial y la sede de sus administraciones está en Valladolid; la del País Vasco "
+        "no está declarada y su sede está en Vitoria-Gasteiz.",
+        "Canarias tiene capitalidad compartida entre Las Palmas de Gran Canaria y Santa "
+        "Cruz de Tenerife, por eso lleva dos puntos en el recuadro.",
+        "La tabla del manual deja en blanco la casilla de Galicia. La pregunta 3007 la "
+        "fija: Santiago de Compostela.",
+        "Provincias por las que el banco pregunta: Cáceres y Badajoz están en Extremadura; "
+        "Guadalajara y Cuenca, en Castilla-La Mancha; Burgos, en Castilla y León; Huesca, "
+        "en Aragón; y Almería, en Andalucía.",
+        "Andalucía es la comunidad autónoma más poblada. Ceuta y Melilla no se dibujan "
+        "aquí: a esta escala no llegan a un punto.",
+    ],
+    "preguntas": [1027, 1097, 1118, 3001, 3002, 3006, 3007, 3008, 3009,
+                  3012, 3013, 3015, 3018, 3019, 3024],
+    "mapa": {
+        "id": "mapa-comunidades",
+        "titulo": "Mapa de las comunidades autónomas de España y sus capitales",
+        "desc": "Las 17 comunidades autonomas, cada una con el punto de su capital: "
+                "Galicia, Principado de Asturias, Cantabria, Pais Vasco, Comunidad Foral de "
+                "Navarra, La Rioja, Aragon, Cataluna, Castilla y Leon, Comunidad de Madrid, "
+                "Castilla-La Mancha, Comunidad Valenciana, Extremadura, Andalucia, Region de "
+                "Murcia, Islas Baleares y Canarias.",
+        "defecto": "c1",
+        # five tints, assigned so that no two neighbouring communities share one
+        "grupo": {"Castilla-Leon": "c1", "Canarias": "c1",
+                  "Castilla-La Mancha": "c2", "Galicia": "c2", "Cantabria": "c2",
+                  "Navarra": "c2", "Cataluña": "c2",
+                  "Aragon": "c3", "Asturias": "c3", "Pais Vasco": "c3",
+                  "Murcia": "c3", "Extremadura": "c3",
+                  "La Rioja": "c4", "Valencia": "c4", "Andalucia": "c4", "Madrid": "c4",
+                  "Baleares": "c5"},
+        "pins": [(lon, lat, "capital", 4, None) for lon, lat in SEDES],
+        "pins_canarias": SEDES_CANARIAS,
+        "etiquetas": [
+            ("Galicia",            ["Galicia"],             78, 149, "middle", None),
+            ("Asturias",           ["Asturias"],           185, 117, "middle", None),
+            ("Cantabria",          ["Cantabria"],          238,  38, "middle", (238, 46, 282, 114)),
+            ("Pais Vasco",         ["País Vasco"],         352,  26, "middle", (352, 34, 352, 126)),
+            ("Navarra",            ["Navarra"],            404, 152, "middle", None, "chica"),
+            ("La Rioja",           ["La Rioja"],           364, 202, "middle", None, "chica"),
+            ("Aragon",             ["Aragón"],             439, 258, "middle", None),
+            ("Cataluña",           ["Cataluña"],           565, 232, "middle", None),
+            ("Castilla-Leon",      ["Castilla y León"],    275, 225, "middle", None),
+            ("Madrid",             ["Madrid"],             292, 305, "middle", None, "chica"),
+            ("Castilla-La Mancha", ["Castilla-La Mancha"], 320, 378, "middle", None),
+            ("Extremadura",        ["Extremadura"],        185, 393, "middle", None),
+            ("Valencia",           ["C. Valenciana"],      612, 424, "middle", (545, 428, 482, 408)),
+            ("Murcia",             ["Murcia"],             402, 466, "middle", None, "chica"),
+            ("Andalucia",          ["Andalucía"],          257, 514, "middle", None),
+            ("Baleares",           ["Baleares"],           640, 338, "middle", None),
+        ],
+    },
+}
+
+CHULETAS = [LENGUAS, COMUNIDADES]
 # ---- the drawing -------------------------------------------------------
 
 VB_W, VB_H = 720, 620
 MAP_BOX    = (15, 95, 690, 510)     # the peninsula sits below a band kept free for callouts
 INSET_BOX  = (24, 518, 134, 52)     # the Canaries, on a panel over the empty southwest Atlantic
 
-# name -> (label lines, x, y, text-anchor, leader segment or None). Hand-placed: a
-# centroid puts "Galicia" in the sea and "Navarra" on top of its neighbour, and a
-# leader has to leave from the side of the label, not from under its own second line.
-ETIQUETAS = [
-    ("Galicia",    ["Galicia", "gallego"],                      78, 150, "middle", None),
-    ("Pais Vasco", ["País Vasco", "vasco o euskera"],          250,  40, "middle", (250, 48, 352, 113)),
-    ("Navarra",    ["Navarra", "vasco o euskera"],             452,  30, "middle", (452, 38, 401, 135)),
-    ("Cataluña",   ["Cataluña", "catalán y aranés"],           596, 214, "middle", None),
-    ("Baleares",   ["Baleares", "catalán"],                    640, 316, "middle", None),
-    ("Valencia",   ["C. Valenciana", "catalán o valenciano"],  608, 466, "middle", (527, 470, 497, 452)),
-]
-ARAN = (0.78, 42.72, ["Val d'Aran", "aranés"], 636, 44)   # lon, lat, lines, label x, y
+def txt(lines, x, y, anchor, clase=""):
+    head = '<text class="et %s" x="%d" y="%d" text-anchor="%s">' % (clase, x, y, anchor)
+    head += '<tspan class="et-n">%s</tspan>' % lines[0]
+    for i, l in enumerate(lines[1:]):
+        head += '<tspan class="et-l" x="%d" dy="%d">%s</tspan>' % (x, 15 if i == 0 else 13, l)
+    return head + "</text>"
 
-def svg(F):
-    main = [n for n in F if n not in (CANARIAS, "Ceuta", "Melilla")]
-    place = fit([F[n] for n in main], MIN_AREA, MAP_BOX)
-    o = ['<svg class="mapa" viewBox="0 0 %d %d" role="img" aria-labelledby="mapa-t mapa-d">' % (VB_W, VB_H),
-         '<title id="mapa-t">Mapa de las lenguas cooficiales de España</title>',
-         '<desc id="mapa-d">El castellano es oficial en toda España. Ademas son cooficiales: '
-         'el gallego en Galicia, el euskera en el Pais Vasco y en la zona vascofona del norte de '
-         'Navarra, el catalan en Cataluna y Baleares, el valenciano en la Comunidad Valenciana y '
-         'el aranes en el Valle de Aran (Cataluna).</desc>',
-         '<defs><pattern id="vasco" width="9" height="9" patternUnits="userSpaceOnUse" '
-         'patternTransform="rotate(45)"><rect width="9" height="9" class="f-nav-bg"/>'
-         '<line x1="0" y1="0" x2="0" y2="9" class="f-nav-raya"/></pattern></defs>',
+def mapa(F, m):
+    """One map from a spec: how each community is filled, what is pinned on it,
+       and where the labels go. Both chuletas draw the same 16 outlines."""
+    land = [n for n in F if n not in APARTE]
+    place = fit([F[n] for n in land], MIN_AREA, MAP_BOX)
+    o = ['<svg class="mapa %s" viewBox="0 0 %d %d" role="img" aria-labelledby="%s-t %s-d">'
+         % (m["id"], VB_W, VB_H, m["id"], m["id"]),
+         '<title id="%s-t">%s</title>' % (m["id"], m["titulo"]),
+         '<desc id="%s-d">%s</desc>' % (m["id"], m["desc"]),
+         m.get("defs", ""),
          '<g class="tierra">']
-    for n in sorted(main):
-        o.append('<path class="r %s" d="%s"/>' % (GRUPO.get(n, "cas"), path_of(F[n], place, MIN_AREA, EPS)))
+    for n in sorted(land):
+        o.append('<path class="r %s" d="%s"/>' % (m["grupo"].get(n, m["defecto"]),
+                                                  path_of(F[n], place, MIN_AREA, EPS)))
     o.append('</g>')
 
     # the Canaries: too far out to draw in place, so an inset says where they are not
@@ -195,31 +306,30 @@ def svg(F):
     ix, iy, iw, ih = INSET_BOX
     o += ['<g class="inset">',
           '<rect x="%d" y="%d" width="%d" height="%d" rx="8"/>' % (ix - 10, iy - 26, iw + 20, ih + 36),
-          '<path class="r cas" d="%s"/>' % path_of(F[CANARIAS], ip, MIN_AREA, 0.6),
-          '<text class="inset-t" x="%d" y="%d">Canarias</text>' % (ix + iw / 2, iy - 10),
-          '</g>']
+          '<path class="r %s" d="%s"/>' % (m["grupo"].get(CANARIAS, m["defecto"]),
+                                           path_of(F[CANARIAS], ip, MIN_AREA, 0.6)),
+          '<text class="inset-t" x="%d" y="%d">Canarias</text>' % (ix + iw / 2, iy - 10)]
+    for lon, lat in m.get("pins_canarias", []):
+        px, py = ip(lon, lat)
+        o.append('<circle class="capital" cx="%.1f" cy="%.1f" r="3"/>' % (px, py))
+    o.append('</g>')
 
-    # Val d'Aran: a comarca, far too small to fill, so it is pinned instead
-    ax, ay = place(ARAN[0], ARAN[1])
-    o.append('<g class="aran"><circle cx="%.1f" cy="%.1f" r="7"/>'
-             '<line x1="%.1f" y1="%.1f" x2="%d" y2="%d"/></g>'
-             % (ax, ay, ax, ay - 7, ARAN[3], ARAN[4] + 10))
+    # pins: a capital too small to fill, or a comarca like the Val d'Aran
+    for lon, lat, clase, r, leader in m.get("pins", []):
+        px, py = place(lon, lat)
+        o.append('<g class="%s"><circle cx="%.1f" cy="%.1f" r="%d"/>' % (clase, px, py, r))
+        if leader:
+            o.append('<line x1="%.1f" y1="%.1f" x2="%d" y2="%d"/>' % (px, py - r, leader[0], leader[1]))
+        o.append('</g>')
 
     o.append('<g class="etiquetas">')
-    for name, lines, x, y, anchor, leader in ETIQUETAS:
+    for e in m["etiquetas"]:
+        _name, lines, x, y, anchor, leader = e[:6]
         if leader:
             o.append('<line class="guia" x1="%d" y1="%d" x2="%d" y2="%d"/>' % leader)
-        o.append(txt(lines, x, y, anchor))
-    o.append(txt(ARAN[2], ARAN[3], ARAN[4], "middle"))
+        o.append(txt(lines, x, y, anchor, e[6] if len(e) > 6 else ""))
     o.append('</g></svg>')
     return "".join(o)
-
-def txt(lines, x, y, anchor):
-    head = '<text class="et" x="%d" y="%d" text-anchor="%s">' % (x, y, anchor)
-    head += '<tspan class="et-n">%s</tspan>' % lines[0]
-    for i, l in enumerate(lines[1:]):
-        head += '<tspan class="et-l" x="%d" dy="%d">%s</tspan>' % (x, 15 if i == 0 else 13, l)
-    return head + "</text>"
 
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SPAIN_GEOJSON", "")
@@ -229,26 +339,32 @@ def main():
         print("fetching %s" % URL, file=sys.stderr)
         raw = urllib.request.urlopen(URL, timeout=60).read()
     F = {f["properties"]["name"]: f for f in json.loads(raw)["features"]}
-    missing = [n for n in list(GRUPO) + [CANARIAS] if n not in F]
-    if missing:
-        sys.exit("not in the source data: %s" % ", ".join(missing))
 
-    ficha = dict(CHULETA)
-    ficha["svg"] = svg(F)
-    ficha["leyenda"] = [{"clase": c, "lengua": l, "donde": d} for c, l, d in CHULETA["leyenda"]]
+    fichas = []
+    for c in CHULETAS:
+        wanted = list(c["mapa"]["grupo"]) + [CANARIAS]
+        missing = [n for n in wanted if n not in F]
+        if missing:
+            sys.exit("%s: not in the source data: %s" % (c["id"], ", ".join(missing)))
+        ficha = {k: v for k, v in c.items() if k != "mapa"}
+        ficha["svg"] = mapa(F, c["mapa"])
+        ficha["leyenda"] = [{"clase": k, "titulo": t, "detalle": d} for k, t, d in c["leyenda"]]
+        fichas.append(ficha)
 
     out = ("// CCSE 2027 - chuletas: lo que el banco pregunta suelto, en una ficha.\n"
            "// Fuente del contenido: Instituto Cervantes, 'Manual de preparacion de la prueba\n"
-           "//   CCSE 2027', p. %d. Las preguntas que cubre van en 'preguntas'.\n"
-           "// Geometria del mapa: Code for America, \"Click That 'Hood\" (MIT),\n"
+           "//   CCSE 2027'. Cada ficha lleva su pagina y las preguntas que cubre.\n"
+           "// Geometria de los mapas: Code for America, \"Click That 'Hood\" (MIT),\n"
            "//   spain-communities.geojson, simplificada. Ceuta y Melilla no se dibujan:\n"
-           "//   a esta escala no llegan a un pixel. Van dichas en la leyenda.\n"
+           "//   a esta escala no llegan a un pixel. Van dichas en las notas.\n"
            "// Generado por build/map.py - no editar a mano.\n\n"
-           "const CHULETAS = " % CHULETA["pagina"])
-    out += json.dumps([ficha], ensure_ascii=False, indent=1) + ";\n"
+           "const CHULETAS = ")
+    out += json.dumps(fichas, ensure_ascii=False, indent=1) + ";\n"
     (BUILD.parent / "extras.js").write_text(out)
-    print("extras.js: 1 chuleta, %.1f KB (mapa %.1f KB)"
-          % (len(out) / 1024, len(ficha["svg"]) / 1024), file=sys.stderr)
+    print("extras.js: %d chuletas, %.1f KB" % (len(fichas), len(out) / 1024), file=sys.stderr)
+    for f in fichas:
+        print("  %-13s p.%-3d %2d preguntas  mapa %.1f KB"
+              % (f["id"], f["pagina"], len(f["preguntas"]), len(f["svg"]) / 1024), file=sys.stderr)
 
 if __name__ == "__main__":
     main()
