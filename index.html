@@ -24,6 +24,12 @@
   --known-fill:#DDEDE5;
   --flag:#A8571B;
   --flag-fill:#F6E6D6;
+  --m-cas:#DCE4EF;
+  --m-gal:#8CBE7C;
+  --m-eus:#6D9AD8;
+  --m-cat:#E7A44D;
+  --m-val:#DF8971;
+  --m-aran:#8B6BC9;
   --shadow:0 1px 2px rgba(22,32,58,.06), 0 6px 18px rgba(22,32,58,.05);
   --radius:10px;
   --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
@@ -47,6 +53,12 @@
     --known-fill:#1C3A2E;
     --flag:#E0A264;
     --flag-fill:#3B2A17;
+    --m-cas:#273253;
+    --m-gal:#43704F;
+    --m-eus:#38558A;
+    --m-cat:#7E5727;
+    --m-val:#7F4239;
+    --m-aran:#8A70C0;
     --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   }
 }
@@ -66,6 +78,12 @@
   --known-fill:#1C3A2E;
   --flag:#E0A264;
   --flag-fill:#3B2A17;
+  --m-cas:#273253;
+  --m-gal:#43704F;
+  --m-eus:#38558A;
+  --m-cat:#7E5727;
+  --m-val:#7F4239;
+  --m-aran:#8A70C0;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
 }
 
@@ -160,6 +178,7 @@ select.filter{
   font-size:.85rem; color:var(--ink-soft); white-space:nowrap;
 }
 .toggle input{accent-color:var(--accent); width:15px; height:15px; margin:0}
+.toggle[hidden]{display:none}   /* inline-flex above would otherwise outrank [hidden] */
 
 /* ---------- list ---------- */
 main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-direction:column; gap:10px}
@@ -227,6 +246,56 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .card:not(.revealed) .btn.mark{display:none}
 .btn.known[aria-pressed="true"]{background:var(--known-fill); border-color:var(--known); color:var(--known); font-weight:600}
 .btn.review[aria-pressed="true"]{background:var(--flag-fill); border-color:var(--flag); color:var(--flag); font-weight:600}
+
+/* ---------- chuletas: one card, a map and the lines the map cannot draw ---------- */
+.ficha{gap:13px}
+.ficha h2{margin:0; font-family:var(--serif); font-weight:600; font-size:1.3rem; line-height:1.2; text-wrap:balance}
+.ficha .entrada{margin:0; font-size:.95rem; line-height:1.5; text-wrap:pretty}
+.ficha .en{display:block; margin:0}
+
+.mapa{display:block; width:100%; height:auto; font-family:var(--sans)}
+.mapa .r{stroke:var(--surface); stroke-width:1.3; stroke-linejoin:round}
+.mapa .cas{fill:var(--m-cas)}
+.mapa .gal{fill:var(--m-gal)}
+.mapa .eus{fill:var(--m-eus)}
+.mapa .cat{fill:var(--m-cat)}
+.mapa .val{fill:var(--m-val)}
+.mapa .nav{fill:url(#vasco)}
+.mapa .f-nav-bg{fill:var(--m-cas)}
+.mapa .f-nav-raya{stroke:var(--m-eus); stroke-width:4.5}
+.mapa .inset rect{fill:var(--surface); stroke:var(--line-strong); stroke-width:1.3}
+.mapa .inset .r{stroke:var(--line-strong)}   /* seven small islands need an edge to read at all */
+.mapa .inset-t{fill:var(--ink-faint); font-size:15px; text-anchor:middle}
+.mapa .aran circle{fill:none; stroke:var(--m-aran); stroke-width:3.5}
+.mapa .aran line, .mapa .guia{stroke:var(--line-strong); stroke-width:1.5}
+.mapa .et{fill:var(--ink)}
+.mapa .et-n{font-size:19px; font-weight:600}
+.mapa .et-l{font-size:16px; fill:var(--ink-soft)}
+/* the map scales with the column, so on a phone the type has to grow in user units */
+@media (max-width:560px){
+  .mapa .et-n{font-size:25px}
+  .mapa .et-l{font-size:21px}
+  .mapa .inset-t{font-size:20px}
+}
+
+.leyenda{list-style:none; margin:0; padding:0; display:grid; gap:7px 16px; grid-template-columns:1fr}
+@media (min-width:560px){ .leyenda{grid-template-columns:1fr 1fr} }
+.leyenda li{display:flex; gap:9px; font-size:.88rem; line-height:1.35}
+.leyenda b{font-weight:600}
+.leyenda .donde{color:var(--ink-faint)}
+.swatch{flex:0 0 auto; width:15px; height:15px; margin-top:2px; border-radius:4px; border:1px solid var(--line-strong)}
+.swatch.cas{background:var(--m-cas)}
+.swatch.gal{background:var(--m-gal)}
+.swatch.eus{background:var(--m-eus)}
+.swatch.cat{background:var(--m-cat)}
+.swatch.val{background:var(--m-val)}
+.swatch.nav{background:repeating-linear-gradient(45deg, var(--m-cas) 0 4px, var(--m-eus) 4px 7px)}
+.swatch.aran{background:none; border:3px solid var(--m-aran); border-radius:50%}
+
+.notas{margin:0; padding-left:17px; display:flex; flex-direction:column; gap:5px;
+  font-size:.86rem; line-height:1.45; color:var(--ink-soft)}
+.notas li::marker{color:var(--ink-faint)}
+.de-chuleta{color:var(--mark)}
 
 .pager{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .pager:empty{display:none}
@@ -311,7 +380,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
         <option value="20">Top 20</option>
         <option value="0">Todas</option>
       </select>
-      <label class="toggle"><input type="checkbox" id="hide" checked> Tapar respuestas</label>
+      <label class="toggle" id="hide-wrap"><input type="checkbox" id="hide" checked> Tapar respuestas</label>
     </div>
   </div>
 </div>
@@ -345,6 +414,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
 
 <script src="questions.js"></script>
 <script src="translations.js"></script>
+<script src="extras.js"></script>
 <script>
 (function(){
   "use strict";
@@ -359,13 +429,17 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   var fails = {};
   try { fails = JSON.parse(localStorage.getItem(FALLOS) || "{}"); } catch(e) { fails = {}; }
 
-  var filters = { tarea: 0, status: "all", text: "" };
+  /* filters.tarea is a tarea number, 0 for all, or CHULETAS_TAB for the reference
+     cards. filters.ids holds the handful a chuleta covers, set by its own button
+     and cleared by any chip. */
+  var CHULETAS_TAB = -1;
+  var filters = { tarea: 0, status: "all", text: "", ids: null, idsDe: "" };
   var PAGE = 10;
   var page = 1;
   var POS = "ccse2027.posicion";
   try {
     var pos = JSON.parse(localStorage.getItem(POS) || "{}");
-    if (pos.tarea === 0 || pos.tarea in TAREAS) filters.tarea = +pos.tarea;
+    if (pos.tarea === 0 || pos.tarea === CHULETAS_TAB || pos.tarea in TAREAS) filters.tarea = +pos.tarea;
     if (pos.page > 0) page = +pos.page;
   } catch(e) {}
   var listEl   = document.getElementById("list");
@@ -492,7 +566,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
         if (!d) return;
         /* on opening, pick up where the account left off (position first, so a
            push below carries it rather than this device's old page) */
-        if (initial && d.position && (d.position.tarea === 0 || d.position.tarea in TAREAS)){
+        if (initial && d.position && (d.position.tarea === 0 || d.position.tarea === CHULETAS_TAB || d.position.tarea in TAREAS)){
           filters.tarea = +d.position.tarea;
           page = d.position.page > 0 ? +d.position.page : 1;
           lastPos = JSON.stringify({ tarea: filters.tarea, page: page });
@@ -608,32 +682,58 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     });
   }
 
-  /* ---- chips: "Todas" + one per tarea, with the real bank counts ---- */
-  function buildChips(){
-    var defs = [{ t:0, label:"Todas", n:QUESTIONS.length }];
-    Object.keys(TAREAS).forEach(function(k){
-      defs.push({ t:+k, label:"Tarea " + k, n:QUESTIONS.filter(function(q){ return q.tarea === +k; }).length });
+  /* ---- chips: "Todas", one per tarea, and the chuletas ---- */
+  var chipDefs = [];
+
+  /* No chip is pressed while a chuleta's own question list is up: "Todas" lit
+     over seven questions would read as a bug. Clicking any chip clears it. */
+  function syncChips(){
+    Array.prototype.forEach.call(chipsEl.children, function(c, i){
+      c.setAttribute("aria-pressed", String(!filters.ids && chipDefs[i].t === filters.tarea));
     });
-    defs.forEach(function(d){
+  }
+
+  function buildChips(){
+    chipDefs = [{ t:0, label:"Todas", n:QUESTIONS.length, title:"Las cinco tareas" }];
+    Object.keys(TAREAS).forEach(function(k){
+      chipDefs.push({ t:+k, label:"Tarea " + k, title:TAREAS[k],
+                      n:QUESTIONS.filter(function(q){ return q.tarea === +k; }).length });
+    });
+    if (typeof CHULETAS !== "undefined" && CHULETAS.length){
+      chipDefs.push({ t:CHULETAS_TAB, label:"Chuletas", n:CHULETAS.length,
+                      title:"Fichas de repaso: lo que el banco pregunta suelto, junto" });
+    }
+    chipDefs.forEach(function(d){
       var b = document.createElement("button");
       b.type = "button";
       b.className = "chip";
-      b.setAttribute("aria-pressed", String(filters.tarea === d.t));
-      b.title = d.t ? TAREAS[d.t] : "Las cinco tareas";
+      b.title = d.title;
       b.innerHTML = '<span>' + d.label + '</span><span class="n">' + d.n + '</span>';
       b.addEventListener("click", function(){
         filters.tarea = d.t;
+        filters.ids = null;
         page = 1;
-        Array.prototype.forEach.call(chipsEl.children, function(c, i){
-          c.setAttribute("aria-pressed", String(i === defs.indexOf(d)));
-        });
+        syncChips();
         render();
       });
       chipsEl.appendChild(b);
     });
+    syncChips();
+  }
+
+  /* the status, top N and tapar-respuestas controls all speak about questions,
+     so they step aside on the chuletas tab. Search stays: typing a word there
+     means you want questions, so it drops you back into them. */
+  function chuletaMode(){
+    var on = filters.tarea === CHULETAS_TAB;
+    document.getElementById("status").hidden = on;
+    document.getElementById("hide-wrap").hidden = on;
+    topnEl.hidden = on || filters.status !== "failed";
+    return on;
   }
 
   function matches(q){
+    if (filters.ids) return filters.ids.indexOf(q.id) !== -1;
     if (filters.tarea && q.tarea !== filters.tarea) return false;
     var st = state[q.id] || "new";
     /* "Más falladas" asks a different question from the other three: not how
@@ -748,7 +848,56 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 
+  /* A chuleta is the opposite of a flashcard: nothing is hidden, nothing is
+     marked. It gathers into one picture what the bank asks one fact at a time,
+     and hands you the questions it covers. */
+  function ficha(c){
+    var el = document.createElement("article");
+    el.className = "card ficha";
+    var leyenda = c.leyenda.map(function(l){
+      return '<li><span class="swatch ' + l.clase + '"></span>'
+           + '<span><b>' + esc(l.lengua) + '</b> <span class="donde">' + esc(l.donde) + '</span></span></li>';
+    }).join("");
+    var notas = c.notas.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join("");
+    el.innerHTML =
+        '<div class="card-head">'
+      +   '<span class="badge">Chuleta</span>'
+      +   '<span class="src">manual p. ' + c.pagina + '</span>'
+      + '</div>'
+      + '<h2>' + esc(c.titulo) + '</h2>'
+      + '<p class="entrada">' + esc(c.entrada) + '</p>'
+      + c.svg
+      + '<ul class="leyenda">' + leyenda + '</ul>'
+      + '<ul class="notas">' + notas + '</ul>'
+      + '<p class="en"><span class="en-tag">EN</span>' + esc(c.en) + '</p>'
+      + '<div class="card-foot"><button type="button" class="btn reveal">'
+      +   'Ver las ' + c.preguntas.length + ' preguntas que cubre</button></div>';
+    el.querySelector(".reveal").addEventListener("click", function(){
+      filters.ids = c.preguntas;
+      filters.idsDe = c.titulo;
+      filters.tarea = 0;
+      page = 1;
+      syncChips();
+      chuletaMode();
+      render();
+      toTop();
+    });
+    return el;
+  }
+
+  function renderChuletas(){
+    listEl.textContent = "";
+    var frag = document.createDocumentFragment();
+    CHULETAS.forEach(function(c){ frag.appendChild(ficha(c)); });
+    listEl.appendChild(frag);
+    tallyEl.textContent = CHULETAS.length === 1 ? "1 chuleta" : CHULETAS.length + " chuletas";
+    pager(document.getElementById("pager-top"), 1);
+    pager(document.getElementById("pager-bot"), 1);
+    savePos();
+  }
+
   function render(){
+    if (chuletaMode()) return renderChuletas();
     var shown = QUESTIONS.filter(matches);
     if (filters.status === "failed"){
       shown.sort(function(a, b){
@@ -773,8 +922,9 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
       slice.forEach(function(q){ frag.appendChild(card(q)); });
       listEl.appendChild(frag);
     }
-    tallyEl.textContent = shown.length
+    tallyEl.innerHTML = shown.length
       ? (start + 1) + "-" + (start + slice.length) + " de " + shown.length + " preguntas"
+        + (filters.ids ? ' <span class="de-chuleta">&#183; chuleta: ' + esc(filters.idsDe) + '</span>' : "")
       : "0 preguntas";
     pager(document.getElementById("pager-top"), pages);
     pager(document.getElementById("pager-bot"), pages);
@@ -806,12 +956,16 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   document.getElementById("q").addEventListener("input", function(e){
     filters.text = e.target.value.trim().toLowerCase();
     page = 1;
+    if (filters.text && (filters.tarea === CHULETAS_TAB || filters.ids)){
+      filters.tarea = 0;
+      filters.ids = null;
+      syncChips();
+    }
     render();
   });
   document.getElementById("status").addEventListener("change", function(e){
     filters.status = e.target.value;
     page = 1;
-    topnEl.hidden = filters.status !== "failed";
     if (filters.status === "review" || filters.status === "failed") recover();
     render();
   });

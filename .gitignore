@@ -4,3 +4,4 @@ build/*.json
 .wrangler/
 .dev.vars
 node_modules/
+__pycache__/
