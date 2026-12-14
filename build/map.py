@@ -12,7 +12,7 @@
 # Every fact here comes from the manual. Where the manual and the usual published
 # maps disagree, the manual wins - that is what the exam marks against.
 
-import json, math, os, sys, urllib.request
+import json, math, os, re, sys, urllib.request
 from pathlib import Path
 
 BUILD = Path(__file__).resolve().parent
@@ -271,7 +271,92 @@ COMUNIDADES = {
     },
 }
 
-CHULETAS = [LENGUAS, COMUNIDADES]
+# Manual pp. 7-8 for the three powers and the Cortes, p. 10 for the judiciary and
+# the Tribunal Constitucional, pp. 11-12 for the two bodies that hang off the
+# Cortes. The one people get wrong: the Defensor del Pueblo and the Tribunal de
+# Cuentas answer to the Cortes Generales, not to the Government.
+ORGANOS = {
+    "id": "organos",
+    "titulo": "Los órganos del Estado",
+    "pagina": 8,
+    "entrada": "La Constitución establece la separación de los poderes ejecutivo, "
+               "legislativo y judicial. El rey es el jefe del Estado: su papel es "
+               "moderar y garantizar el buen funcionamiento de las instituciones.",
+    "en": "The Constitution separates the executive, legislative and judicial powers. "
+          "The king is the head of state and his role is to moderate and guarantee that "
+          "the institutions work. The Cortes Generales are the Parliament, made up of the "
+          "Congress of Deputies (350) and the Senate (266, the chamber of territorial "
+          "representation). The Government is the highest body of the executive. Judges "
+          "administer justice and take no instructions from the Government; the General "
+          "Council of the Judiciary is their governing body. The Constitutional Court "
+          "interprets the Constitution and is independent of all three powers.",
+    "organigrama": {
+        "corona": ("El rey",
+                   "Jefe del Estado · modera el funcionamiento de las instituciones · "
+                   "mando supremo de las Fuerzas Armadas"),
+        "poderes": [
+            {"clase": "leg", "titulo": "Poder legislativo",
+             "principal": ("Cortes Generales", "el nombre oficial del Parlamento"),
+             "hijos": [("Congreso de los Diputados", "350 diputados, por provincias"),
+                       ("Senado", "266 senadores · cámara territorial")],
+             "rotulo": "Dependen de las Cortes Generales",
+             "cuelgan": [("Defensor del Pueblo", "quejas contra la Administración"),
+                         ("Tribunal de Cuentas", "finanzas y presupuestos")]},
+            {"clase": "eje", "titulo": "Poder ejecutivo",
+             "principal": ("Gobierno", "el órgano superior del poder ejecutivo"),
+             "hijos": [("Presidente", "vive en la Moncloa"),
+                       ("Vicepresidentes", ""),
+                       ("Ministros", "")],
+             "rotulo": "Órganos consultivos del Gobierno",
+             "cuelgan": [("Consejo de Estado", "y el Consejo Económico y Social")]},
+            {"clase": "jud", "titulo": "Poder judicial",
+             "principal": ("Jueces y magistrados", "administran la justicia"),
+             "rotulo": "Su órgano de gobierno",
+             "cuelgan": [("Consejo General del Poder Judicial",
+                          "garantiza la independencia de jueces y tribunales")]},
+        ],
+        "aparte": ("Tribunal Constitucional",
+                   "Interpreta la Constitución · es independiente de los poderes del Estado"),
+    },
+    "leyenda": [
+        ("", "El rey", "Jefe del Estado. Modera el funcionamiento de las instituciones y "
+                       "tiene el mando supremo de las Fuerzas Armadas"),
+        ("", "Cortes Generales", "Representan al pueblo español. Elaboran y aprueban las "
+                                 "leyes y los Presupuestos Generales del Estado, y controlan al Gobierno"),
+        ("", "Congreso de los Diputados", "350 diputados, elegidos por provincias. Vota la "
+                                          "investidura del presidente del Gobierno"),
+        ("", "Senado", "266 senadores. Es la cámara de representación territorial"),
+        ("", "Gobierno", "Dirige la política interior y exterior, la Administración civil y "
+                         "militar y la defensa del Estado"),
+        ("", "Jueces y magistrados", "Administran la justicia. No reciben indicaciones del Gobierno"),
+        ("", "Consejo General del Poder Judicial", "El órgano de gobierno de los jueces y magistrados"),
+        ("", "Tribunal Constitucional", "Interpreta la Constitución; es independiente de los "
+                                        "poderes del Estado"),
+        ("", "Defensor del Pueblo", "Atiende las quejas por el mal funcionamiento de las "
+                                    "administraciones. Depende de las Cortes Generales"),
+        ("", "Tribunal de Cuentas", "Controla las finanzas y los presupuestos, y la contabilidad "
+                                    "de los partidos políticos. Depende de las Cortes Generales"),
+        ("", "Consejo de Estado", "Órgano consultivo del Gobierno"),
+    ],
+    "notas": [
+        "El Defensor del Pueblo y el Tribunal de Cuentas dependen los dos de las Cortes "
+        "Generales, no del Gobierno. Es lo que más se falla de esta ficha.",
+        "Al presidente del Gobierno lo elige el Congreso de los Diputados, a propuesta del "
+        "rey. En las elecciones generales se vota a diputados y senadores, no al presidente.",
+        "El presidente del Congreso de los Diputados es la tercera autoridad del Estado, "
+        "después del rey y del presidente del Gobierno.",
+        "Los ciudadanos pueden proponer una ley al Congreso con el apoyo de 500 000 firmas.",
+        "Cualquier ciudadano, español o extranjero, puede presentar una queja al Defensor "
+        "del Pueblo, y su intervención es gratuita.",
+        "El rey vive en el Palacio de la Zarzuela y el presidente del Gobierno, en el de la "
+        "Moncloa. La sede del Gobierno está en Madrid.",
+    ],
+    "preguntas": [1009, 1011, 1014, 1015, 1016, 1021, 1024, 1025, 1026, 1029, 1039, 1041,
+                  1048, 1052, 1053, 1054, 1057, 1058, 1063, 1064, 1065, 1070, 1071, 1073,
+                  1074, 1084, 1094, 1095, 1099, 1109, 1114, 1115, 1116, 1120, 2034],
+}
+
+CHULETAS = [LENGUAS, COMUNIDADES, ORGANOS]
 # ---- the drawing -------------------------------------------------------
 
 VB_W, VB_H = 720, 620
@@ -284,6 +369,27 @@ def txt(lines, x, y, anchor, clase=""):
     for i, l in enumerate(lines[1:]):
         head += '<tspan class="et-l" x="%d" dy="%d">%s</tspan>' % (x, 15 if i == 0 else 13, l)
     return head + "</text>"
+
+def _caja(clase, titulo, pie):
+    return ('<div class="caja %s"><b>%s</b>%s</div>'
+            % (clase, titulo, "<small>%s</small>" % pie if pie else ""))
+
+def organigrama(spec):
+    """A box diagram, in HTML rather than SVG. An SVG one would carry its type at a
+       fixed size and reflow into nothing on a phone; boxes of text do both for free."""
+    o = ['<figure class="organigrama">', _caja("corona", *spec["corona"]), '<div class="poderes">']
+    for p in spec["poderes"]:
+        o.append('<section class="poder %s"><h3>%s</h3>' % (p["clase"], p["titulo"]))
+        o.append(_caja("principal", *p["principal"]))
+        if p.get("hijos"):
+            o.append('<div class="hijos">%s</div>'
+                     % "".join(_caja("", t, d) for t, d in p["hijos"]))
+        if p.get("cuelgan"):
+            o.append('<p class="rotulo">%s</p><div class="cuelgan">%s</div>'
+                     % (p["rotulo"], "".join(_caja("", t, d) for t, d in p["cuelgan"])))
+        o.append('</section>')
+    o += ['</div>', _caja("aparte", *spec["aparte"]), '</figure>']
+    return "".join(o)
 
 def mapa(F, m):
     """One map from a spec: how each community is filled, what is pinned on it,
@@ -342,14 +448,26 @@ def main():
 
     fichas = []
     for c in CHULETAS:
-        wanted = list(c["mapa"]["grupo"]) + [CANARIAS]
-        missing = [n for n in wanted if n not in F]
-        if missing:
-            sys.exit("%s: not in the source data: %s" % (c["id"], ", ".join(missing)))
-        ficha = {k: v for k, v in c.items() if k != "mapa"}
-        ficha["svg"] = mapa(F, c["mapa"])
+        if "mapa" in c:
+            missing = [n for n in list(c["mapa"]["grupo"]) + [CANARIAS] if n not in F]
+            if missing:
+                sys.exit("%s: not in the source data: %s" % (c["id"], ", ".join(missing)))
+        ficha = {k: v for k, v in c.items() if k not in ("mapa", "organigrama")}
+        ficha["figura"] = mapa(F, c["mapa"]) if "mapa" in c else organigrama(c["organigrama"])
         ficha["leyenda"] = [{"clase": k, "titulo": t, "detalle": d} for k, t, d in c["leyenda"]]
         fichas.append(ficha)
+
+    # a chuleta that points at a question which is not in the bank is worse than
+    # one that points at none, so the build refuses to write it
+    ids = set(int(m) for m in re.findall(r'"id":\s*(\d+)', (BUILD.parent / "questions.js").read_text()))
+    seen = {}
+    for f in fichas:
+        for q in f["preguntas"]:
+            if q not in ids:
+                sys.exit("%s: question %d is not in questions.js" % (f["id"], q))
+            if q in seen:
+                sys.exit("question %d is claimed by both %s and %s" % (q, seen[q], f["id"]))
+            seen[q] = f["id"]
 
     out = ("// CCSE 2027 - chuletas: lo que el banco pregunta suelto, en una ficha.\n"
            "// Fuente del contenido: Instituto Cervantes, 'Manual de preparacion de la prueba\n"
@@ -363,8 +481,8 @@ def main():
     (BUILD.parent / "extras.js").write_text(out)
     print("extras.js: %d chuletas, %.1f KB" % (len(fichas), len(out) / 1024), file=sys.stderr)
     for f in fichas:
-        print("  %-13s p.%-3d %2d preguntas  mapa %.1f KB"
-              % (f["id"], f["pagina"], len(f["preguntas"]), len(f["svg"]) / 1024), file=sys.stderr)
+        print("  %-13s p.%-3d %2d preguntas  figura %.1f KB"
+              % (f["id"], f["pagina"], len(f["preguntas"]), len(f["figura"]) / 1024), file=sys.stderr)
 
 if __name__ == "__main__":
     main()
