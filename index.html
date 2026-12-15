@@ -262,6 +262,43 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .btn.known[aria-pressed="true"]{background:var(--known-fill); border-color:var(--known); color:var(--known); font-weight:600}
 .btn.review[aria-pressed="true"]{background:var(--flag-fill); border-color:var(--flag); color:var(--flag); font-weight:600}
 
+/* ---------- simulacro: the exam itself, answered by clicking an option ---------- */
+.sim-panel{
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:14px 15px; display:flex; flex-direction:column; gap:10px;
+}
+.sim-panel p{margin:0; font-size:.9rem; line-height:1.5; color:var(--ink-soft); text-wrap:pretty}
+.sim-top{display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap}
+.sim-top .estado{font-size:.88rem; color:var(--ink-soft); font-variant-numeric:tabular-nums}
+.sim-top .acciones{margin-left:auto; display:flex; gap:7px 12px; align-items:center; flex-wrap:wrap}
+.clock{font-family:var(--mono); font-size:1.6rem; font-weight:500; color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:.02em}
+.clock.poco{color:var(--accent)}
+.cupos{
+  list-style:none; margin:0; padding:0; display:grid; gap:5px 16px; font-size:.86rem;
+  grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); font-variant-numeric:tabular-nums;
+}
+.cupos li{display:flex; justify-content:space-between; gap:8px; color:var(--ink-soft)}
+.cupos li.corto{color:var(--flag)}
+.cupos b{font-family:var(--mono); font-weight:500}
+.resultado{display:flex; align-items:baseline; gap:8px 16px; flex-wrap:wrap}
+.resultado .nota{font-family:var(--serif); font-size:1.9rem; font-weight:600; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums}
+.resultado .veredicto{font-size:.95rem; font-weight:600}
+.resultado .veredicto.ok{color:var(--known)}
+.resultado .veredicto.ko{color:var(--accent)}
+.resultado .umbral{font-weight:400; color:var(--ink-faint)}
+.sim-tarea{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:8px 0 -4px; font-family:var(--serif); font-weight:600; font-size:1.1rem}
+.sim-tarea .titulo{font-family:var(--sans); font-weight:400; font-size:.88rem; color:var(--ink-soft)}
+.sim-tarea .n{margin-left:auto; font-family:var(--mono); font-size:.78rem; font-weight:500; color:var(--ink-faint)}
+.sim-tarea .n.corto{color:var(--flag)}
+.card.sim:not(.revealed) .opt{cursor:pointer}
+.card.sim:not(.revealed) .opt:hover,
+.card.sim:not(.revealed) .opt:focus-visible{border-color:var(--mark); color:var(--ink); outline:none}
+.card.sim.revealed .opt.mal{background:var(--flag-fill); border-color:var(--flag); color:var(--ink)}
+.card.sim.revealed .opt.mal .letra{color:var(--flag)}
+.card.sim .pista{font-size:.82rem; color:var(--ink-faint); font-style:italic}
+.card.sim.revealed .pista{display:none}
+.badge.blanco{color:var(--flag); background:var(--flag-fill)}
+
 /* ---------- chuletas: one card, a map and the lines the map cannot draw ---------- */
 .ficha{gap:13px}
 .ficha h2{margin:0; font-family:var(--serif); font-weight:600; font-size:1.3rem; line-height:1.2; text-wrap:balance}
@@ -529,13 +566,28 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
      cards. filters.ids holds the handful a chuleta covers, set by its own button
      and cleared by any chip. */
   var CHULETAS_TAB = -1;
+  var SIMULACRO_TAB = -2;
   var filters = { tarea: 0, status: "all", text: "", ids: null, idsDe: "" };
+
+  /* the real exam: 25 questions split 10 / 3 / 2 / 3 / 7 by tarea, 45 minutes */
+  var CUPO = { 1:10, 2:3, 3:2, 4:3, 5:7 };
+  var SEG_POR_PREGUNTA = 45 * 60 / 25;
+  var QI = {};
+  QUESTIONS.forEach(function(q){ QI[q.id] = q; });
+
+  /* The simulacro open this visit, if any: the drawn ids in exam order, the
+     answers so far (original option index by question id) and the clock. The
+     marks you make inside it are saved like any other; the draw itself is not,
+     so a reload is a fresh exam. */
+  var sim = null;
+  var refuerzo = false;
+  var simTimer = null;
   var PAGE = 10;
   var page = 1;
   var POS = "ccse2027.posicion";
   try {
     var pos = JSON.parse(localStorage.getItem(POS) || "{}");
-    if (pos.tarea === 0 || pos.tarea === CHULETAS_TAB || pos.tarea in TAREAS) filters.tarea = +pos.tarea;
+    if (pos.tarea === 0 || pos.tarea === CHULETAS_TAB || pos.tarea === SIMULACRO_TAB || pos.tarea in TAREAS) filters.tarea = +pos.tarea;
     if (pos.page > 0) page = +pos.page;
   } catch(e) {}
   var listEl   = document.getElementById("list");
@@ -662,13 +714,11 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
         if (!d) return;
         /* on opening, pick up where the account left off (position first, so a
            push below carries it rather than this device's old page) */
-        if (initial && d.position && (d.position.tarea === 0 || d.position.tarea === CHULETAS_TAB || d.position.tarea in TAREAS)){
+        if (initial && d.position && (d.position.tarea === 0 || d.position.tarea === CHULETAS_TAB || d.position.tarea === SIMULACRO_TAB || d.position.tarea in TAREAS)){
           filters.tarea = +d.position.tarea;
           page = d.position.page > 0 ? +d.position.page : 1;
           lastPos = JSON.stringify({ tarea: filters.tarea, page: page });
-          Array.prototype.forEach.call(chipsEl.children, function(c, i){
-            c.setAttribute("aria-pressed", String(i === filters.tarea));
-          });
+          syncChips();
         }
         var remote = d.marks || {};
         var remoteFails = d.fails || {};
@@ -778,7 +828,300 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     });
   }
 
-  /* ---- chips: "Todas", one per tarea, and the chuletas ---- */
+  /* ---- simulacro: a mock exam out of the questions you have already marked ---- */
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  /* what a tarea can give: its marked questions, lo sé or repasar alike */
+  function simPool(t){
+    return QUESTIONS.filter(function(q){ return q.tarea === t && state[q.id]; });
+  }
+  function simDisponibles(){
+    var n = 0;
+    Object.keys(CUPO).forEach(function(k){ n += Math.min(CUPO[k], simPool(+k).length); });
+    return n;
+  }
+
+  /* The draw: per tarea, up to its cupo out of the marked ones, in random order.
+     A short tarea stays short - nothing is borrowed from another tarea or from
+     the unmarked, so the exam is as wide as what you have studied. With
+     refuerzo, half of each cupo (rounded down) goes first to the questions you
+     have failed most, ties at random, and the rest is drawn as usual. */
+  function simDraw(ref){
+    var ids = [];
+    Object.keys(CUPO).forEach(function(k){
+      var t = +k, pool = shuffle(simPool(t)), pick = [];
+      if (ref){
+        var falladas = pool.filter(function(q){ return fails[q.id] > 0; });
+        falladas.sort(function(a, b){ return fails[b.id] - fails[a.id]; });
+        pick = falladas.slice(0, Math.floor(CUPO[t] / 2));
+      }
+      pool.forEach(function(q){
+        if (pick.length < CUPO[t] && pick.indexOf(q) === -1) pick.push(q);
+      });
+      ids = ids.concat(shuffle(pick).map(function(q){ return q.id; }));
+    });
+    return ids;
+  }
+
+  function mmss(s){
+    return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2);
+  }
+  function simLeft(){
+    return Math.max(0, sim.limit - Math.floor((Date.now() - sim.start) / 1000));
+  }
+
+  /* The clock keeps the exam's own pace, 1 min 48 s a question, so a short exam
+     gets a short clock and the full 25 get the full 45:00. Every drawn card goes
+     back under cover with its options reshuffled, as on a retry. */
+  function simStart(){
+    var ids = simDraw(refuerzo);
+    sim = { ids: ids, refuerzo: refuerzo, answers: {}, start: Date.now(), end: 0,
+            limit: Math.round(ids.length * SEG_POR_PREGUNTA), done: false };
+    ids.forEach(function(id){ delete revealed[id]; delete order[id]; });
+    clearInterval(simTimer);
+    simTimer = setInterval(simTick, 1000);
+    page = 1;
+    render();
+    toTop();
+  }
+
+  /* ticks on whatever tab you are on, so wandering off to tarea 3 to look
+     something up does not stop the clock */
+  function simTick(){
+    if (!sim || sim.done){ clearInterval(simTimer); return; }
+    var left = simLeft();
+    var el = document.getElementById("clock");
+    if (el){ el.textContent = mmss(left); el.classList.toggle("poco", left <= 300); }
+    if (left === 0) simFinish();
+  }
+
+  function simFinish(){
+    if (!sim || sim.done) return;
+    sim.done = true;
+    sim.end = Date.now();
+    clearInterval(simTimer);
+    sim.ids.forEach(function(id){ revealed[id] = true; });
+    if (filters.tarea === SIMULACRO_TAB){ render(); toTop(); }
+  }
+
+  /* One click locks the question. A miss is a fail, exactly as if you had
+     pressed Repasar; a hit changes nothing - a lucky guess is not knowing - and
+     leaves the Lo sé / Repasar buttons to you. */
+  function simAnswer(q, orig, el, li){
+    if (!sim || sim.done || q.id in sim.answers) return;
+    sim.answers[q.id] = orig;
+    if (q.opciones[orig].correcta){
+      revealed[q.id] = true;
+      el.classList.add("revealed");
+      el.setAttribute("data-status", state[q.id] || "new");
+    } else {
+      li.classList.add("mal");
+      setStatus(q.id, "review", el);
+    }
+    var n = Object.keys(sim.answers).length;
+    var est = document.getElementById("sim-estado");
+    if (est) est.textContent = n + " de " + sim.ids.length + " contestadas" + (sim.refuerzo ? " \u00b7 con refuerzo" : "");
+    if (n === sim.ids.length) simFinish();
+  }
+
+  function simScore(){
+    var s = { ok:0, blanco:0, tarea:{} };
+    sim.ids.forEach(function(id){
+      var q = QI[id];
+      var pt = s.tarea[q.tarea] || (s.tarea[q.tarea] = { ok:0, n:0 });
+      pt.n++;
+      if (!(id in sim.answers)) s.blanco++;
+      else if (q.opciones[sim.answers[id]].correcta){ s.ok++; pt.ok++; }
+    });
+    return s;
+  }
+
+  /* the five tareas as "Tarea 1  10 de 10": before the exam what each can give,
+     after it how each went */
+  function cupos(cell){
+    return '<ul class="cupos">' + Object.keys(CUPO).map(function(k){
+      var c = cell(+k);
+      return '<li' + (c.corto ? ' class="corto"' : '') + '><span>Tarea ' + k + '</span><b>' + c.texto + '</b></li>';
+    }).join("") + '</ul>';
+  }
+  function refuerzoToggle(){
+    return '<label class="toggle"><input type="checkbox" class="refuerzo"' + (refuerzo ? ' checked' : '')
+         + '> Con refuerzo</label>';
+  }
+  function wireSim(el){
+    var t = el.querySelector(".refuerzo");
+    if (t) t.addEventListener("change", function(){ refuerzo = t.checked; });
+    var s = el.querySelector(".sim-start");
+    if (s) s.addEventListener("click", simStart);
+    var f = el.querySelector(".sim-finish");
+    if (f) f.addEventListener("click", simFinish);
+    return el;
+  }
+
+  function simStartPanel(){
+    var n = simDisponibles();
+    var el = document.createElement("div");
+    el.className = "sim-panel";
+    el.innerHTML =
+        '<p>Un examen como el real: 25 preguntas, 10 / 3 / 2 / 3 / 7 por tarea, 45 minutos, '
+      + 'y se aprueba con el 60\u00a0%. Solo entran las que ya has marcado con <b>Lo s\u00e9</b> o '
+      + '<b>Repasar</b>; una tarea sin marcar sale vac\u00eda hasta que la repases.</p>'
+      + cupos(function(t){
+          var m = Math.min(CUPO[t], simPool(t).length);
+          return { corto: m < CUPO[t], texto: m + ' de ' + CUPO[t] };
+        })
+      + '<p>Con refuerzo, la mitad de cada tarea sale de tus m\u00e1s falladas y el resto al azar: '
+      + 'sirve para apretar, pero la nota sale m\u00e1s baja que en el examen.</p>'
+      + '<div class="sim-top">'
+      +   '<span class="estado">' + (n
+            ? n + (n === 1 ? ' pregunta disponible' : ' preguntas disponibles') + ' \u00b7 ' + mmss(Math.round(n * SEG_POR_PREGUNTA)) + ' en el reloj'
+            : 'Nada marcado todav\u00eda') + '</span>'
+      +   '<span class="acciones">' + refuerzoToggle()
+      +     '<button type="button" class="btn reveal sim-start"' + (n ? '' : ' disabled') + '>Empezar</button></span>'
+      + '</div>';
+    return wireSim(el);
+  }
+
+  function simPanel(){
+    var el = document.createElement("div");
+    el.className = "sim-panel";
+    var total = sim.ids.length;
+    if (!sim.done){
+      var left = simLeft();
+      el.innerHTML =
+          '<div class="sim-top">'
+        +   '<span class="clock' + (left <= 300 ? ' poco' : '') + '" id="clock" title="'
+        +     mmss(sim.limit) + ' para ' + total + ' preguntas: 1 min 48 s por pregunta, el ritmo del examen">'
+        +     mmss(left) + '</span>'
+        +   '<span class="estado" id="sim-estado">' + Object.keys(sim.answers).length + ' de ' + total
+        +     ' contestadas' + (sim.refuerzo ? ' \u00b7 con refuerzo' : '') + '</span>'
+        +   '<span class="acciones"><button type="button" class="btn reveal sim-finish">Ver resultado</button></span>'
+        + '</div>';
+      return wireSim(el);
+    }
+    var s = simScore();
+    var pct = total ? Math.round(s.ok / total * 100) : 0;
+    var ok = pct >= 60;
+    var cortas = Object.keys(CUPO).filter(function(k){ return (s.tarea[k] ? s.tarea[k].n : 0) < CUPO[k]; }).length;
+    var usado = Math.min(sim.limit, Math.floor((sim.end - sim.start) / 1000));
+    el.innerHTML =
+        '<div class="resultado">'
+      +   '<span class="nota">' + s.ok + ' de ' + total + '</span>'
+      +   '<span class="nota">' + pct + '\u00a0%</span>'
+      +   '<span class="veredicto ' + (ok ? 'ok' : 'ko') + '">' + (ok ? 'Aprobado' : 'Suspenso')
+      +     ' <span class="umbral">(se aprueba con el 60\u00a0%)</span></span>'
+      + '</div>'
+      + cupos(function(t){
+          var pt = s.tarea[t] || { ok:0, n:0 };
+          return { corto: pt.n < CUPO[t], texto: pt.ok + ' / ' + pt.n };
+        })
+      + (s.blanco ? '<p>' + s.blanco + (s.blanco === 1 ? ' sin contestar, cuenta' : ' sin contestar, cuentan') + ' como fallada' + (s.blanco === 1 ? '' : 's') + '.</p>' : '')
+      + (sim.refuerzo ? '<p>Con refuerzo: la mitad eran tus m\u00e1s falladas, as\u00ed que esta nota sale m\u00e1s baja que en el examen.</p>' : '')
+      + (cortas ? '<p>' + (cortas === 1 ? 'Una tarea corta' : cortas + ' tareas cortas') + ': la nota a\u00fan no predice el examen real, que reparte 10 / 3 / 2 / 3 / 7.</p>' : '')
+      + '<div class="sim-top">'
+      +   '<span class="estado">Tiempo: ' + mmss(usado) + ' de ' + mmss(sim.limit) + '</span>'
+      +   '<span class="acciones">' + refuerzoToggle()
+      +     '<button type="button" class="btn reveal sim-start">Nuevo simulacro</button></span>'
+      + '</div>';
+    return wireSim(el);
+  }
+
+  /* An exam card: the options are the answer, so they are buttons and the tick
+     stays hidden until you have chosen. No mark colour on the edge until then
+     either - knowing it was "repasar" is a hint. */
+  function simCard(q){
+    var answered = q.id in sim.answers;
+    var open = answered || sim.done;
+    var el = document.createElement("article");
+    el.className = "card sim" + (open ? " revealed" : "");
+    el.setAttribute("data-status", open ? (state[q.id] || "new") : "");
+    var en = (typeof EN !== "undefined" && EN[q.id]) || null;
+    var opts = displayOptions(q).map(function(o, i){
+      var orig = q.opciones.indexOf(o);
+      var mal = answered && sim.answers[q.id] === orig && !o.correcta;
+      return '<li class="opt' + (o.correcta ? ' correcta' : '') + (mal ? ' mal' : '') + '" data-i="' + orig + '"'
+           +   (open ? '' : ' role="button" tabindex="0"') + '>'
+           + '<span class="letra">' + "abc".charAt(i) + '.</span>'
+           + '<span class="texto">' + esc(o.texto)
+           +   (o.correcta && en ? '<span class="opt-en">' + esc(en[1]) + '</span>' : '')
+           + '</span>'
+           + TICK + '</li>';
+    }).join("");
+    var st = state[q.id] || "new";
+    var nf = fails[q.id] || 0;
+    el.innerHTML =
+        '<div class="card-head">'
+      +   '<span class="qid">' + q.id + '</span>'
+      +   '<span class="badge">Tarea ' + q.tarea + (q.formato === "verdadero_falso" ? ' &middot; V/F' : '') + '</span>'
+      +   (sim.done && !answered ? '<span class="badge blanco">Sin contestar</span>' : '')
+      +   '<span class="fails" title="Veces que la has marcado para repasar"'
+      +     (nf && open ? '' : ' hidden') + '>&times;' + nf + '</span>'
+      +   '<span class="src">manual p. ' + q.pagina + '</span>'
+      + '</div>'
+      + '<p class="stem">' + esc(q.pregunta) + '</p>'
+      + (en ? '<p class="en"><span class="en-tag">EN</span>' + esc(en[0]) + '</p>' : '')
+      + '<ul class="opts">' + opts + '</ul>'
+      + '<div class="card-foot">'
+      +   '<span class="pista">Elige una respuesta</span>'
+      +   '<button type="button" class="btn mark known" aria-pressed="' + (st === "known") + '">Lo sé</button>'
+      +   '<button type="button" class="btn mark review" aria-pressed="' + (st === "review") + '">Repasar</button>'
+      + '</div>';
+    if (!open){
+      Array.prototype.forEach.call(el.querySelectorAll(".opt"), function(li){
+        var pick = function(){ simAnswer(q, +li.getAttribute("data-i"), el, li); };
+        li.addEventListener("click", pick);
+        li.addEventListener("keydown", function(e){
+          if (e.key === "Enter" || e.key === " "){ e.preventDefault(); pick(); }
+        });
+      });
+    }
+    el.querySelector(".known").addEventListener("click", function(){ setStatus(q.id, "known", el); });
+    el.querySelector(".review").addEventListener("click", function(){ setStatus(q.id, "review", el); });
+    return el;
+  }
+
+  function renderSimulacro(){
+    listEl.textContent = "";
+    var frag = document.createDocumentFragment();
+    frag.appendChild(sim ? simPanel() : simStartPanel());
+    if (sim){
+      Object.keys(CUPO).forEach(function(k){
+        var t = +k;
+        var mine = sim.ids.filter(function(id){ return QI[id].tarea === t; });
+        var corto = mine.length < CUPO[t];
+        var h = document.createElement("h2");
+        h.className = "sim-tarea";
+        h.innerHTML = '<span>Tarea ' + t + '</span><span class="titulo">' + esc(TAREAS[t]) + '</span>'
+          + '<span class="n' + (corto ? ' corto' : '') + '">' + mine.length + ' de ' + CUPO[t]
+          + (!corto ? '' : mine.length ? ' \u00b7 solo ' + mine.length + (mine.length === 1 ? ' marcada' : ' marcadas') : ' \u00b7 sin preguntas marcadas')
+          + '</span>';
+        frag.appendChild(h);
+        mine.forEach(function(id){ frag.appendChild(simCard(QI[id])); });
+      });
+    }
+    listEl.appendChild(frag);
+    tallyEl.textContent = sim
+      ? sim.ids.length + (sim.ids.length === 1 ? " pregunta" : " preguntas") + (sim.refuerzo ? " \u00b7 con refuerzo" : "")
+      : "Simulacro";
+    pager(document.getElementById("pager-top"), 1);
+    pager(document.getElementById("pager-bot"), 1);
+    savePos();
+  }
+
+  /* the chip's number is how many questions the exam can draw right now */
+  function simChipCount(){
+    for (var i = 0; i < chipDefs.length; i++){
+      if (chipDefs[i].t === SIMULACRO_TAB) chipsEl.children[i].querySelector(".n").textContent = simDisponibles();
+    }
+  }
+
+  /* ---- chips: "Todas", one per tarea, the simulacro and the chuletas ---- */
   var chipDefs = [];
 
   /* No chip is pressed while a chuleta's own question list is up: "Todas" lit
@@ -795,6 +1138,8 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
       chipDefs.push({ t:+k, label:"Tarea " + k, title:TAREAS[k],
                       n:QUESTIONS.filter(function(q){ return q.tarea === +k; }).length });
     });
+    chipDefs.push({ t:SIMULACRO_TAB, label:"Simulacro", n:simDisponibles(),
+                    title:"Examen de prueba: 25 preguntas con el reparto real, solo de las que ya has marcado" });
     if (typeof CHULETAS !== "undefined" && CHULETAS.length){
       chipDefs.push({ t:CHULETAS_TAB, label:"Chuletas", n:CHULETAS.length,
                       title:"Fichas de repaso: lo que el banco pregunta suelto, junto" });
@@ -817,11 +1162,12 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     syncChips();
   }
 
-  /* the status, top N and tapar-respuestas controls all speak about questions,
-     so they step aside on the chuletas tab. Search stays: typing a word there
-     means you want questions, so it drops you back into them. */
-  function chuletaMode(){
-    var on = filters.tarea === CHULETAS_TAB;
+  /* the status, top N and tapar-respuestas controls all speak about browsing
+     questions, so they step aside on the chuletas and simulacro tabs. Search
+     stays: typing a word there means you want questions, so it drops you back
+     into them. */
+  function sinControles(){
+    var on = filters.tarea === CHULETAS_TAB || filters.tarea === SIMULACRO_TAB;
     document.getElementById("status").hidden = on;
     document.getElementById("hide-wrap").hidden = on;
     topnEl.hidden = on || filters.status !== "failed";
@@ -921,9 +1267,9 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     revealed[id] = true;
     el.classList.add("revealed");
     counts();
-    /* on "Más falladas" the card keeps its place in the list, so only the other
-       filters re-render a card out of view */
-    if (filters.status !== "all" && filters.status !== "failed" && st !== filters.status) render();
+    /* on "Más falladas" and in the simulacro the card keeps its place in the
+       list, so only the other filters re-render a card out of view */
+    if (filters.tarea !== SIMULACRO_TAB && filters.status !== "all" && filters.status !== "failed" && st !== filters.status) render();
   }
 
   function counts(){
@@ -938,6 +1284,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     document.getElementById("p-left").textContent   = total - k - r;
     document.getElementById("bar-known").style.width  = (k / total * 100) + "%";
     document.getElementById("bar-review").style.width = (r / total * 100) + "%";
+    simChipCount();
   }
 
   function esc(s){
@@ -978,7 +1325,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
       filters.tarea = 0;
       page = 1;
       syncChips();
-      chuletaMode();
+      sinControles();
       render();
       toTop();
     });
@@ -997,7 +1344,9 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   }
 
   function render(){
-    if (chuletaMode()) return renderChuletas();
+    sinControles();
+    if (filters.tarea === CHULETAS_TAB) return renderChuletas();
+    if (filters.tarea === SIMULACRO_TAB) return renderSimulacro();
     var shown = QUESTIONS.filter(matches);
     if (filters.status === "failed"){
       shown.sort(function(a, b){
@@ -1056,7 +1405,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   document.getElementById("q").addEventListener("input", function(e){
     filters.text = e.target.value.trim().toLowerCase();
     page = 1;
-    if (filters.text && (filters.tarea === CHULETAS_TAB || filters.ids)){
+    if (filters.text && (filters.tarea === CHULETAS_TAB || filters.tarea === SIMULACRO_TAB || filters.ids)){
       filters.tarea = 0;
       filters.ids = null;
       syncChips();

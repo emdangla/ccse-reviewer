@@ -24,6 +24,14 @@ Not affiliated with Instituto Cervantes. An unofficial study aid; see Licence be
 - Chuletas: reference cards that gather into one picture what the bank asks a fact
   at a time, with a button through to the questions each one covers. Where the manual
   and the usual published maps disagree, the card follows the manual and says so.
+- Simulacro: a mock exam drawn from the questions you have already marked. 25 with
+  the real split (10 / 3 / 2 / 3 / 7 by tarea), a clock at the exam's pace (45 minutes
+  for 25, so 1 min 48 s a question), answered by clicking an option and scored as a
+  percentage against the 60% pass mark. A tarea you have not marked yet comes out
+  short rather than borrowed from, so the exam is as wide as what you have studied.
+  A miss counts as a fail, like pressing Repasar; a hit changes no mark. The
+  "con refuerzo" switch fills half of each tarea from your most-failed questions
+  first, for drilling - the score then reads lower than the real exam would.
 
 ## Where the data comes from
 
@@ -78,7 +86,9 @@ When the 2028 manual lands, pass the new PDF and update the page ranges in
 
 - `index.html` - the reviewer. Filter by tarea, search, hide answers, mark
   "lo sé" / "repasar". Progress is kept in localStorage and, once signed in with
-  Google, in the account too (see below).
+  Google, in the account too (see below). The simulacro lives here as well: the
+  draw and the clock stay in memory for the visit, only the marks you make inside
+  it are saved.
 - `translations.js` - `EN`, the English rendering of each question and its correct
   answer, shown after "Ver respuesta".
 - `functions/api/[[path]].js` - the API behind sign-in and sync (Cloudflare Pages
