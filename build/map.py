@@ -117,18 +117,30 @@ PATRON_VASCO = ('<defs><pattern id="vasco" width="9" height="9" patternUnits="us
                 'patternTransform="rotate(45)"><rect width="9" height="9" class="f-nav-bg"/>'
                 '<line x1="0" y1="0" x2="0" y2="9" class="f-nav-raya"/></pattern></defs>')
 
+# Manual p. 9 for the languages, pp. 10-11 for the police. The four autonomous
+# forces go on the map, in the colour of the "pol" swatch, because they are the
+# ones with a territory; the national and local bodies have none to colour, so
+# they go in the table under the key, with what each one does.
 LENGUAS = {
     "id": "lenguas",
-    "titulo": "Lenguas cooficiales",
-    "pagina": 9,
+    "titulo": "Lenguas cooficiales y policías autonómicas",
+    "pagina": "9-11",
     "entrada": "El castellano, o español, es la lengua oficial de todo el Estado. "
                "Las demás lenguas españolas son también oficiales en las comunidades "
-               "autónomas donde se usan, de acuerdo con sus respectivos estatutos.",
+               "autónomas donde se usan, de acuerdo con sus respectivos estatutos. "
+               "Cuatro comunidades tienen además su propia policía autonómica: País "
+               "Vasco, Cataluña, Navarra y Canarias.",
     "en": "Castilian, or Spanish, is the official language of the whole state. The other "
           "Spanish languages are also official in the autonomous communities that use them, "
           "as their Statutes of Autonomy provide: Galician in Galicia, Basque in the Basque "
           "Country and Navarre, Catalan in Catalonia and the Balearic Islands, Catalan or "
-          "Valencian in the Valencian Community, and Aranese in Catalonia.",
+          "Valencian in the Valencian Community, and Aranese in Catalonia. Four communities "
+          "also have a police force of their own: the Ertzaintza in the Basque Country, the "
+          "Mossos d'Esquadra in Catalonia, the Policía Foral in Navarre and the Policía "
+          "Canaria in the Canaries. Nationwide, the Policía Nacional issues the DNI and the "
+          "passport, handles immigration paperwork and checks passports at the borders, while "
+          "the Guardia Civil watches the roads, ports, airports, borders and coasts. The "
+          "Policía Local directs traffic in towns and cities.",
     "leyenda": [
         ("cas",  "Solo castellano",      "Y también Canarias, Ceuta y Melilla"),
         ("gal",  "Gallego",              "Galicia"),
@@ -137,6 +149,23 @@ LENGUAS = {
         ("cat",  "Catalán",              "Cataluña e Islas Baleares"),
         ("val",  "Catalán o valenciano", "Comunidad Valenciana"),
         ("aran", "Aranés",               "Cataluña, en el Valle de Arán"),
+        ("pol",  "Policía autonómica",   "País Vasco, Cataluña, Navarra y Canarias"),
+    ],
+    "tabla": [
+        ("Policía Nacional (Cuerpo Nacional de Policía)",
+         "Ámbito nacional, en toda España. Expide el DNI y el pasaporte, lleva la "
+         "extranjería (documentos, autorizaciones, permisos de residencia y trabajo) y "
+         "controla la entrada y salida del territorio nacional: el control de pasaportes "
+         "en las fronteras"),
+        ("Guardia Civil",
+         "Ámbito nacional, en toda España. Vigila el tráfico en las carreteras (vías "
+         "interurbanas) y en los puertos, aeropuertos, fronteras y costas"),
+        ("Policías autonómicas",
+         "Ertzaintza en el País Vasco, Mossos d'Esquadra en Cataluña, Policía Foral de "
+         "Navarra y Cuerpo General de la Policía de Canarias"),
+        ("Policía local",
+         "Ámbito local, en pueblos y ciudades. Regula el tráfico urbano, protege las "
+         "instituciones y autoridades locales y presta auxilio en caso de accidente"),
     ],
     "notas": [
         "La Constitución da a todos los españoles el derecho de usar el castellano y el "
@@ -147,29 +176,42 @@ LENGUAS = {
         "Si preguntan dónde se habla aranés, la respuesta del examen es Cataluña, no el "
         "Valle de Arán.",
         "La enseñanza de las lenguas cooficiales es competencia de cada comunidad autónoma.",
+        "La Policía Nacional y la Guardia Civil son las Fuerzas y Cuerpos de Seguridad del "
+        "Estado y su mando superior es el ministro del Interior. El reparto que más se "
+        "confunde: los puertos, aeropuertos, fronteras y costas los vigila la Guardia "
+        "Civil; el control de pasaportes en esas fronteras lo hace la Policía Nacional.",
+        "Las Fuerzas Armadas (Ejército de Tierra, Ejército del Aire y Armada) no son "
+        "policía: defienden la independencia y la integridad territorial de España. Su "
+        "máxima autoridad es el rey y las dirige el Ministerio de Defensa.",
     ],
-    "preguntas": [1006, 1032, 1033, 1034, 1036, 1059, 1110],
+    "preguntas": [1006, 1007, 1008, 1032, 1033, 1034, 1036, 1040, 1059, 1075, 1077, 1078,
+                  1080, 1081, 1083, 1086, 1110],
     "mapa": {
         "id": "mapa-lenguas",
-        "titulo": "Mapa de las lenguas cooficiales de España",
+        "titulo": "Mapa de las lenguas cooficiales y las policías autonómicas de España",
         "desc": "El castellano es oficial en toda Espana. Ademas son cooficiales: el gallego "
                 "en Galicia, el euskera en el Pais Vasco y en la zona vascofona del norte de "
                 "Navarra, el catalan en Cataluna y Baleares, el valenciano en la Comunidad "
-                "Valenciana y el aranes en el Valle de Aran (Cataluna).",
+                "Valenciana y el aranes en el Valle de Aran (Cataluna). Cuatro comunidades "
+                "tienen policia autonomica propia: Ertzaintza en el Pais Vasco, Mossos "
+                "d'Esquadra en Cataluna, Policia Foral en Navarra y Policia Canaria en Canarias.",
         "defs": PATRON_VASCO,
         "defecto": "cas",
         "grupo": {"Galicia": "gal", "Pais Vasco": "eus", "Navarra": "nav",
                   "Cataluña": "cat", "Baleares": "cat", "Valencia": "val"},
         # a comarca, far too small to fill, so it is pinned instead
         "pins": [(0.78, 42.72, "aran", 7, (636, 54))],
+        # a third line, in the police colour, where the community has its own force
         "etiquetas": [
-            ("Galicia",    ["Galicia", "gallego"],                      78, 150, "middle", None),
-            ("Pais Vasco", ["País Vasco", "vasco o euskera"],          250,  40, "middle", (250, 48, 352, 113)),
-            ("Navarra",    ["Navarra", "vasco o euskera"],             452,  30, "middle", (452, 38, 401, 135)),
-            ("Cataluña",   ["Cataluña", "catalán y aranés"],           596, 214, "middle", None),
-            ("Baleares",   ["Baleares", "catalán"],                    640, 316, "middle", None),
-            ("Valencia",   ["C. Valenciana", "catalán o valenciano"],  608, 466, "middle", (527, 470, 497, 452)),
-            ("Val d'Aran", ["Val d'Aran", "aranés"],                   636,  44, "middle", None),
+            ("Galicia",    ["Galicia", "gallego"],                                    78, 150, "middle", None),
+            ("Pais Vasco", ["País Vasco", "vasco o euskera", ("Ertzaintza", "et-p")], 250,  36, "middle", (250, 76, 352, 113)),
+            ("Navarra",    ["Navarra", "vasco o euskera", ("Policía Foral", "et-p")], 452,  30, "middle", (452, 70, 401, 135)),
+            ("Cataluña",   ["Cataluña", "catalán y aranés", ("Mossos d'Esquadra", "et-p")], 596, 214, "middle", None),
+            ("Baleares",   ["Baleares", "catalán"],                                  640, 316, "middle", None),
+            ("Valencia",   ["C. Valenciana", "catalán o valenciano"],                608, 466, "middle", (527, 470, 497, 452)),
+            ("Val d'Aran", ["Val d'Aran", "aranés"],                                 636,  44, "middle", None),
+            # the Canaries sit in the inset, so their force is named under it
+            ("Canarias",   [("Policía Canaria", "et-p")],                             91, 601, "middle", None),
         ],
     },
 }
@@ -421,11 +463,17 @@ VB_W, VB_H = 720, 620
 MAP_BOX    = (15, 95, 690, 510)     # the peninsula sits below a band kept free for callouts
 INSET_BOX  = (24, 518, 134, 52)     # the Canaries, on a panel over the empty southwest Atlantic
 
+def _linea(l, clase):
+    """A label line is a string in that line's usual class, or (string, class)."""
+    return (l, clase) if isinstance(l, str) else l
+
 def txt(lines, x, y, anchor, clase=""):
     head = '<text class="et %s" x="%d" y="%d" text-anchor="%s">' % (clase, x, y, anchor)
-    head += '<tspan class="et-n">%s</tspan>' % lines[0]
+    t, c = _linea(lines[0], "et-n")
+    head += '<tspan class="%s">%s</tspan>' % (c, t)
     for i, l in enumerate(lines[1:]):
-        head += '<tspan class="et-l" x="%d" dy="%d">%s</tspan>' % (x, 15 if i == 0 else 13, l)
+        t, c = _linea(l, "et-l")
+        head += '<tspan class="%s" x="%d" dy="%d">%s</tspan>' % (c, x, 15 if i == 0 else 18, t)
     return head + "</text>"
 
 def _caja(clase, titulo, pie):
@@ -534,6 +582,8 @@ def main():
         else:
             ficha["figura"] = niveles(c["niveles"])
         ficha["leyenda"] = [{"clase": k, "titulo": t, "detalle": d} for k, t, d in c.get("leyenda", [])]
+        if "tabla" in c:
+            ficha["tabla"] = [{"titulo": t, "detalle": d} for t, d in c["tabla"]]
         fichas.append(ficha)
 
     # a chuleta that points at a question which is not in the bank is worse than
@@ -562,7 +612,7 @@ def main():
     (BUILD.parent / "extras.js").write_text(out)
     print("extras.js: %d chuletas, %.1f KB" % (len(fichas), len(out) / 1024), file=sys.stderr)
     for f in fichas:
-        print("  %-15s p.%-3d %2d preguntas  figura %.1f KB"
+        print("  %-15s p.%-5s %2d preguntas  figura %.1f KB"
               % (f["id"], f["pagina"], len(f["preguntas"]), len(f["figura"]) / 1024), file=sys.stderr)
     # what is still uncovered is the useful half of this report
     print("  covered: %d of %d questions" % (len(seen), len(ids)), file=sys.stderr)

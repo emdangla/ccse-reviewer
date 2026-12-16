@@ -30,6 +30,7 @@
   --m-cat:#E7A44D;
   --m-val:#DF8971;
   --m-aran:#8B6BC9;
+  --m-pol:#A33B4B;
   --m-c1:#E3EAF4;
   --m-c2:#CFE0D6;
   --m-c3:#EADFC9;
@@ -64,6 +65,7 @@
     --m-cat:#7E5727;
     --m-val:#7F4239;
     --m-aran:#8A70C0;
+    --m-pol:#F0A3AC;
     --m-c1:#28324E;
     --m-c2:#27423A;
     --m-c3:#443A28;
@@ -94,6 +96,7 @@
   --m-cat:#7E5727;
   --m-val:#7F4239;
   --m-aran:#8A70C0;
+  --m-pol:#F0A3AC;
   --m-c1:#28324E;
   --m-c2:#27423A;
   --m-c3:#443A28;
@@ -329,6 +332,7 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .mapa .et{fill:var(--ink)}
 .mapa .et-n{font-size:19px; font-weight:600}
 .mapa .et-l{font-size:16px; fill:var(--ink-soft)}
+.mapa .et-p{font-size:15px; font-weight:600; fill:var(--m-pol)}   /* a community's own police, under its language */
 .mapa .et.chica .et-n{font-size:15px}   /* Madrid, La Rioja: too small to hold full size */
 /* The map scales with the column, so on a phone the type has to grow in user
    units - but only where there is room. The comunidades map already runs 16
@@ -336,6 +340,7 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 @media (max-width:560px){
   .mapa-lenguas .et-n{font-size:25px}
   .mapa-lenguas .et-l{font-size:21px}
+  .mapa-lenguas .et-p{font-size:19px}
   .mapa .inset-t{font-size:20px}
 }
 
@@ -352,6 +357,7 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .swatch.val{background:var(--m-val)}
 .swatch.nav{background:repeating-linear-gradient(45deg, var(--m-cas) 0 4px, var(--m-eus) 4px 7px)}
 .swatch.aran{background:none; border:3px solid var(--m-aran); border-radius:50%}
+.swatch.pol{background:var(--m-pol); border-color:var(--m-pol)}
 
 /* ---------- figures made of boxes, so they reflow and keep the reader's type size ---------- */
 .caja{
@@ -420,6 +426,7 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .leyenda.tabla{grid-template-columns:1fr; gap:8px 18px}
 .leyenda.tabla li{display:flex; flex-direction:column; gap:1px}
 .leyenda.tabla .detalle{color:var(--ink-soft)}
+.leyenda + .leyenda.tabla{border-top:1px solid var(--line); padding-top:13px}   /* a key and a table on one card */
 @media (min-width:560px){
   .leyenda.tabla{grid-template-columns:max-content 1fr; gap:6px 18px}
   .leyenda.tabla li{display:contents}
@@ -1299,22 +1306,28 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     el.className = "card ficha";
     /* with swatches it is a map key, two up; without, it is a table of answers */
     var conSwatch = c.leyenda.some(function(l){ return l.clase; });
+    var fila = function(l){
+      return '<li><b>' + esc(l.titulo) + '</b><span class="detalle">' + esc(l.detalle) + '</span></li>';
+    };
     var leyenda = c.leyenda.map(function(l){
       return conSwatch
         ? '<li><span class="swatch ' + l.clase + '"></span>'
           + '<span><b>' + esc(l.titulo) + '</b> <span class="detalle">' + esc(l.detalle) + '</span></span></li>'
-        : '<li><b>' + esc(l.titulo) + '</b><span class="detalle">' + esc(l.detalle) + '</span></li>';
+        : fila(l);
     }).join("");
+    /* a map card may also carry a table, for what has no territory to colour */
+    var tabla = (c.tabla || []).map(fila).join("");
     var notas = c.notas.map(function(n){ return '<li>' + esc(n) + '</li>'; }).join("");
     el.innerHTML =
         '<div class="card-head">'
       +   '<span class="badge">Chuleta</span>'
-      +   '<span class="src">manual p. ' + c.pagina + '</span>'
+      +   '<span class="src">manual ' + (String(c.pagina).indexOf('-') > -1 ? 'pp. ' : 'p. ') + c.pagina + '</span>'
       + '</div>'
       + '<h2>' + esc(c.titulo) + '</h2>'
       + '<p class="entrada">' + esc(c.entrada) + '</p>'
       + c.figura
       + (c.leyenda.length ? '<ul class="leyenda' + (conSwatch ? '' : ' tabla') + '">' + leyenda + '</ul>' : '')
+      + (tabla ? '<ul class="leyenda tabla">' + tabla + '</ul>' : '')
       + '<ul class="notas">' + notas + '</ul>'
       + '<p class="en"><span class="en-tag">EN</span>' + esc(c.en) + '</p>'
       + '<div class="card-foot"><button type="button" class="btn reveal">'
