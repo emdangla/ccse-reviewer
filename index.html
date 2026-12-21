@@ -468,6 +468,21 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
 .btn.danger{border-color:var(--accent); color:var(--accent); font-weight:600}
 .btn.danger:hover{background:var(--accent); border-color:var(--accent); color:var(--surface)}
 
+/* ---------- undo toast: one chance to take back the last Repasar ---------- */
+.undo{
+  position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:30;
+  display:flex; align-items:center; gap:12px; max-width:calc(100vw - 24px);
+  padding:8px 8px 8px 14px; border:1px solid var(--line); border-radius:99px;
+  background:var(--surface); color:var(--ink); box-shadow:var(--shadow);
+  font-size:.9rem; white-space:nowrap;
+  animation:undo-in .18s ease-out;
+}
+.undo[hidden]{display:none}
+.undo .undo-n{font-family:var(--mono); font-weight:600; font-size:.8rem; color:var(--flag); background:var(--flag-fill); border-radius:99px; padding:2px 7px; margin-left:4px}
+.undo .btn{border-color:var(--mark); color:var(--mark); font-weight:600}
+.undo .btn:hover{background:var(--mark-fill)}
+@keyframes undo-in{from{opacity:0; transform:translate(-50%, 8px)} to{opacity:1; transform:translate(-50%, 0)}}
+
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important; animation:none !important}
 }
@@ -552,6 +567,11 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   </form>
 </dialog>
 
+<div class="undo" id="undo" role="status" aria-live="polite" hidden>
+  <span>Repasar <b class="undo-n" id="undo-n"></b></span>
+  <button type="button" class="btn" id="undo-btn">Deshacer</button>
+</div>
+
 <script src="questions.js"></script>
 <script src="translations.js"></script>
 <script src="extras.js"></script>
@@ -568,6 +588,12 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   var FALLOS = "ccse2027.fallos";
   var fails = {};
   try { fails = JSON.parse(localStorage.getItem(FALLOS) || "{}"); } catch(e) { fails = {}; }
+
+  /* The last Repasar, so a slip of the finger can be taken back: the card's
+     mark and fail count from just before the click. Lives as long as the toast
+     does; the next Repasar replaces it. */
+  var undo = { id: null, mark: null, fails: 0, el: null, timer: null };
+  var UNDO_MS = 6000;
 
   /* filters.tarea is a tarea number, 0 for all, or CHULETAS_TAB for the reference
      cards. filters.ids holds the handful a chuleta covers, set by its own button
@@ -1255,6 +1281,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
       /* Repasar always counts another fail and leaves the card marked, so a
          question missed again on a retry moves up "Más falladas". Lo sé is the
          way out of repasar; clicking it twice returns a card to sin marcar. */
+      undo.id = id; undo.mark = state[id] || null; undo.fails = fails[id] || 0; undo.el = el;
       state[id] = "review";
       fails[id] = (fails[id] || 0) + 1;
     } else if (now === want){
@@ -1274,10 +1301,50 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
     revealed[id] = true;
     el.classList.add("revealed");
     counts();
+    if (want === "review") showUndo();
     /* on "Más falladas" and in the simulacro the card keeps its place in the
        list, so only the other filters re-render a card out of view */
     if (filters.tarea !== SIMULACRO_TAB && filters.status !== "all" && filters.status !== "failed" && st !== filters.status) render();
   }
+
+  var undoEl = document.getElementById("undo");
+  function showUndo(){
+    document.getElementById("undo-n").innerHTML = "&times;" + fails[undo.id];
+    undoEl.hidden = false;
+    clearTimeout(undo.timer);
+    undo.timer = setTimeout(hideUndo, UNDO_MS);
+  }
+  function hideUndo(){
+    clearTimeout(undo.timer);
+    undoEl.hidden = true;
+    undo.id = null; undo.el = null;
+  }
+  /* Put back exactly what the click changed: the fail count drops by one and
+     the mark returns to what it was, lo sé included. The card is refreshed in
+     place when it is still on screen; otherwise, or when the undone mark no
+     longer fits the filter, the list is rebuilt. */
+  function undoRepasar(){
+    var id = undo.id, el = undo.el;
+    if (!id) return;
+    if (undo.mark) state[id] = undo.mark; else delete state[id];
+    if (undo.fails) fails[id] = undo.fails; else delete fails[id];
+    save();
+    schedulePush();
+    var st = state[id] || "new";
+    var onScreen = document.body.contains(el);
+    if (onScreen){
+      el.setAttribute("data-status", st);
+      el.querySelector(".known").setAttribute("aria-pressed", String(st === "known"));
+      el.querySelector(".review").setAttribute("aria-pressed", String(st === "review"));
+      var fb = el.querySelector(".fails");
+      fb.innerHTML = "&times;" + (fails[id] || 0);
+      fb.hidden = !fails[id];
+    }
+    counts();
+    hideUndo();
+    if (!onScreen || (filters.tarea !== SIMULACRO_TAB && filters.status !== "all" && filters.status !== "failed" && st !== filters.status)) render();
+  }
+  document.getElementById("undo-btn").addEventListener("click", undoRepasar);
 
   function counts(){
     var k = 0, r = 0;
@@ -1447,6 +1514,7 @@ dialog.confirm p{margin:0; font-size:.93rem; color:var(--ink-soft); line-height:
   function doReset(){
     state = {};
     fails = {};
+    hideUndo();
     save();
     counts();
     render();
