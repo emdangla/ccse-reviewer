@@ -2,8 +2,9 @@
 # two of them carry.
 #
 # Geometry: Code for America, "Click That 'Hood" (MIT), spain-communities.geojson
-#   https://github.com/codeforgermany/click_that_hood  -> public/data/
-# The 1.2 MB source is not in the repo. Pass its path, or let the script fetch it.
+#   and spain-provinces.geojson, https://github.com/codeforgermany/click_that_hood
+#   -> public/data/. The two 1.3 MB sources are not in the repo. Pass their paths
+#   (communities, then provinces), or let the script fetch them.
 #
 # What it does: projects lon/lat, throws away islets, simplifies the outlines
 # (Douglas-Peucker) and rounds to one decimal, so 19 communities land in ~20 KB
@@ -18,6 +19,7 @@ from pathlib import Path
 BUILD = Path(__file__).resolve().parent
 URL = ("https://raw.githubusercontent.com/codeforgermany/click_that_hood"
        "/main/public/data/spain-communities.geojson")
+URL_PROV = URL.replace("communities", "provinces")
 
 CANARIAS = "Canarias"           # drawn in its own inset box, far off the peninsula
 APARTE = (CANARIAS, "Ceuta", "Melilla")   # not in the main map's frame
@@ -116,6 +118,10 @@ def centroid(feature, place, min_area):
 PATRON_VASCO = ('<defs><pattern id="vasco" width="9" height="9" patternUnits="userSpaceOnUse" '
                 'patternTransform="rotate(45)"><rect width="9" height="9" class="f-nav-bg"/>'
                 '<line x1="0" y1="0" x2="0" y2="9" class="f-nav-raya"/></pattern></defs>')
+# a thin hatch, for a province drawn over its community's tint
+PATRON_PROV = ('<defs><pattern id="rayas" width="6" height="6" patternUnits="userSpaceOnUse" '
+               'patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="f-prov"/>'
+               '</pattern></defs>')
 
 # Manual p. 9 for the languages, pp. 10-11 for the police. The four autonomous
 # forces go on the map, in the colour of the "pol" swatch, because they are the
@@ -239,12 +245,26 @@ CAPITALES = [
     ("Región de Murcia",         "Murcia"),
 ]
 
-# lon, lat of each capital, for the dots on the map
-SEDES = [(-5.9845, 37.3891), (-0.8891, 41.6488), (-5.8448, 43.3619), (2.6502, 39.5696),
-         (-3.8099, 43.4623), (-4.0273, 39.8628), (-4.7245, 41.6523), (2.1734, 41.3851),
-         (-3.7038, 40.4168), (-1.6432, 42.8125), (-0.3763, 39.4699), (-6.3437, 38.9165),
-         (-8.5448, 42.8782), (-2.4450, 42.4650), (-2.6730, 42.8467), (-1.1307, 37.9922)]
-SEDES_CANARIAS = [(-15.4134, 28.1235), (-16.2546, 28.4636)]
+# lon, lat of each capital, for the pins on the map. "sede" draws the hollow pin:
+# a seat of government the manual does not call a capital.
+SEDES = [(-5.9845, 37.3891, "capital"),   # Sevilla
+         (-0.8891, 41.6488, "capital"),   # Zaragoza
+         (-5.8448, 43.3619, "capital"),   # Oviedo
+         (2.6502, 39.5696, "capital"),    # Palma
+         (-3.8099, 43.4623, "capital"),   # Santander
+         (-4.0273, 39.8628, "capital"),   # Toledo
+         (-4.7245, 41.6523, "sede"),      # Valladolid
+         (2.1734, 41.3851, "capital"),    # Barcelona
+         (-3.7038, 40.4168, "capital"),   # Madrid
+         (-1.6432, 42.8125, "capital"),   # Pamplona
+         (-0.3763, 39.4699, "capital"),   # Valencia
+         (-6.3437, 38.9165, "capital"),   # Mérida
+         (-8.5448, 42.8782, "capital"),   # Santiago de Compostela
+         (-2.4450, 42.4650, "capital"),   # Logroño
+         (-2.6730, 42.8467, "sede"),      # Vitoria-Gasteiz
+         (-1.1307, 37.9922, "capital")]   # Murcia
+SEDES_CANARIAS = [(-15.4134, 28.1235, "capital"),   # Las Palmas de Gran Canaria
+                  (-16.2546, 28.4636, "capital")]   # Santa Cruz de Tenerife
 
 COMUNIDADES = {
     "id": "comunidades",
@@ -254,20 +274,25 @@ COMUNIDADES = {
                "Ceuta y Melilla. Las comunidades se dividen en 50 provincias.",
     "en": "Spain is divided into 17 autonomous communities and 2 autonomous cities, Ceuta "
           "and Melilla, on the north coast of Africa. The communities are divided into 50 "
-          "provinces. Andalusia is the most populated community. The dot on the map marks "
-          "each community's capital.",
+          "provinces. Andalusia is the most populated community. Each capital is pinned and "
+          "named on the map; a hollow pin marks a seat of government that is not an "
+          "official capital. The hatched areas are the provinces the question bank asks "
+          "about: Cáceres and Badajoz in Extremadura, Guadalajara and Cuenca in "
+          "Castilla-La Mancha, Burgos in Castilla y León, Huesca in Aragón and Almería "
+          "in Andalusia.",
     "leyenda": [("", c, cap) for c, cap in CAPITALES],
     "notas": [
         "Dos comunidades no tienen capital en el manual: Castilla y León no tiene capital "
         "oficial y la sede de sus administraciones está en Valladolid; la del País Vasco "
-        "no está declarada y su sede está en Vitoria-Gasteiz.",
+        "no está declarada y su sede está en Vitoria-Gasteiz. En el mapa, las dos sedes "
+        "llevan un marcador hueco.",
         "Canarias tiene capitalidad compartida entre Las Palmas de Gran Canaria y Santa "
-        "Cruz de Tenerife, por eso lleva dos puntos en el recuadro.",
+        "Cruz de Tenerife, por eso lleva dos marcadores en el recuadro.",
         "La tabla del manual deja en blanco la casilla de Galicia. La pregunta 3007 la "
         "fija: Santiago de Compostela.",
         "Provincias por las que el banco pregunta: Cáceres y Badajoz están en Extremadura; "
         "Guadalajara y Cuenca, en Castilla-La Mancha; Burgos, en Castilla y León; Huesca, "
-        "en Aragón; y Almería, en Andalucía.",
+        "en Aragón; y Almería, en Andalucía. Van rayadas en el mapa.",
         "Andalucía es la comunidad autónoma más poblada. Ceuta y Melilla no se dibujan "
         "aquí: a esta escala no llegan a un punto.",
     ],
@@ -276,11 +301,14 @@ COMUNIDADES = {
     "mapa": {
         "id": "mapa-comunidades",
         "titulo": "Mapa de las comunidades autónomas de España y sus capitales",
-        "desc": "Las 17 comunidades autonomas, cada una con el punto de su capital: "
+        "desc": "Las 17 comunidades autonomas, cada una con el marcador y el nombre de su capital: "
                 "Galicia, Principado de Asturias, Cantabria, Pais Vasco, Comunidad Foral de "
                 "Navarra, La Rioja, Aragon, Cataluna, Castilla y Leon, Comunidad de Madrid, "
                 "Castilla-La Mancha, Comunidad Valenciana, Extremadura, Andalucia, Region de "
-                "Murcia, Islas Baleares y Canarias.",
+                "Murcia, Islas Baleares y Canarias. Rayadas, las siete provincias por las que "
+                "pregunta el banco: Caceres, Badajoz, Guadalajara, Cuenca, Burgos, Huesca y "
+                "Almeria.",
+        "defs": PATRON_PROV,
         "defecto": "c1",
         # five tints, assigned so that no two neighbouring communities share one
         "grupo": {"Castilla-Leon": "c1", "Canarias": "c1",
@@ -290,26 +318,43 @@ COMUNIDADES = {
                   "Murcia": "c3", "Extremadura": "c3",
                   "La Rioja": "c4", "Valencia": "c4", "Andalucia": "c4", "Madrid": "c4",
                   "Baleares": "c5"},
-        "pins": [(lon, lat, "capital", 4, None) for lon, lat in SEDES],
-        "pins_canarias": SEDES_CANARIAS,
+        "marcadores": SEDES,
+        "marcadores_canarias": SEDES_CANARIAS,
+        # the provinces the bank asks about (the note lists them), hatched in place
+        # with their name; x, y is the label
+        "provincias": [("Cáceres", 176, 348), ("Badajoz", 160, 446), ("Guadalajara", 368, 288),
+                       ("Cuenca", 385, 340), ("Burgos", 304, 190), ("Huesca", 482, 195),
+                       ("Almería", 367, 528)],
+        # each community's name with its capital under it, next to the capital's pin.
+        # The north is five small communities in a row, so four of them are called
+        # out into the free band above, each leader ending on its pin's head.
         "etiquetas": [
-            ("Galicia",            ["Galicia"],             78, 149, "middle", None),
-            ("Asturias",           ["Asturias"],           185, 117, "middle", None),
-            ("Cantabria",          ["Cantabria"],          238,  38, "middle", (238, 46, 282, 114)),
-            ("Pais Vasco",         ["País Vasco"],         352,  26, "middle", (352, 34, 352, 126)),
-            ("Navarra",            ["Navarra"],            404, 152, "middle", None, "chica"),
-            ("La Rioja",           ["La Rioja"],           364, 202, "middle", None, "chica"),
-            ("Aragon",             ["Aragón"],             439, 258, "middle", None),
-            ("Cataluña",           ["Cataluña"],           565, 232, "middle", None),
-            ("Castilla-Leon",      ["Castilla y León"],    275, 225, "middle", None),
-            ("Madrid",             ["Madrid"],             292, 305, "middle", None, "chica"),
-            ("Castilla-La Mancha", ["Castilla-La Mancha"], 320, 378, "middle", None),
-            ("Extremadura",        ["Extremadura"],        185, 393, "middle", None),
-            ("Valencia",           ["C. Valenciana"],      612, 424, "middle", (545, 428, 482, 408)),
-            ("Murcia",             ["Murcia"],             402, 466, "middle", None, "chica"),
-            ("Andalucia",          ["Andalucía"],          257, 514, "middle", None),
-            ("Baleares",           ["Baleares"],           640, 338, "middle", None),
+            ("Galicia",            ["Galicia", "Santiago", "de Compostela"],   72, 176, "middle", None),
+            ("Asturias",           ["Asturias", "Oviedo"],                    188,  70, "middle", (189, 90, 191.5, 106)),
+            ("Cantabria",          ["Cantabria", "Santander"],                262,  30, "middle", (262, 52, 293.6, 100)),
+            ("Pais Vasco",         ["País Vasco", "Vitoria-Gasteiz (sede)"],  372,  74, "middle", (372, 96, 350.6, 140)),
+            ("Navarra",            ["Navarra", "Pamplona"],                   500,  30, "middle", (500, 52, 402.3, 142)),
+            ("La Rioja",           ["La Rioja", "Logroño"],                   363, 196, "middle", None, "chica"),
+            ("Aragon",             ["Aragón", "Zaragoza"],                    440, 258, "middle", None),
+            ("Cataluña",           ["Cataluña", "Barcelona"],                 584, 245, "end",    None),
+            ("Castilla-Leon",      ["Castilla y León", "Valladolid (sede)"],  244, 254, "middle", None),
+            ("Madrid",             ["Madrid"],                                291, 292, "middle", None, "chica"),
+            # too tight around Madrid for a block, and Guadalajara and Cuenca are hatched:
+            # the capital sits under its pin and the name goes south, into the open
+            ("Toledo",             [("Toledo", "et-l")],                      283, 366, "middle", None),
+            ("Castilla-La Mancha", ["Castilla-La Mancha"],                    318, 430, "middle", None),
+            ("Extremadura",        ["Extremadura"],                           185, 388, "middle", None),
+            ("Merida",             [("Mérida", "et-l")],                      175, 408, "start",  None),
+            ("Valencia",           ["C. Valenciana", "Valencia"],             475, 388, "start",  None),
+            ("Murcia",             ["Murcia"],                                428, 490, "middle", None, "chica"),
+            ("Andalucia",          ["Andalucía", "Sevilla"],                  193, 507, "start",  None),
+            ("Baleares",           ["Baleares", "Palma"],                     630, 332, "middle", None),
+            ("Tenerife",           [("S. C. de Tenerife", "et-l")],            70, 525, "middle", None, "isla"),
+            ("Gran Canaria",       [("Las Palmas", "et-l")],                  104, 572, "middle", None, "isla"),
         ],
+        "clave": {"x": 470, "y": 548, "items": [("capital", "Capital de la comunidad"),
+                                                ("sede", "Sede, sin capital oficial"),
+                                                ("provincia", "Provincia que pregunta el banco")]},
     },
 }
 
@@ -476,6 +521,15 @@ def txt(lines, x, y, anchor, clase=""):
         head += '<tspan class="%s" x="%d" dy="%d">%s</tspan>' % (c, x, 15 if i == 0 else 18, t)
     return head + "</text>"
 
+# A map pin, tip on the place and head 11 up: a leader that ends on it stops at
+# the head's top, y - 16.5. The hollow one is drawn by CSS from the "sede" class.
+PIN = ('<path d="M0 0C-1.5-3.9-5.5-7.1-5.5-11A5.5 5.5 0 1 1 5.5-11C5.5-7.1 1.5-3.9 0 0Z"/>'
+       '<circle cy="-11" r="2.2"/>')
+
+def pin(x, y, clase, escala=1):
+    t = 'translate(%.1f %.1f)' % (x, y) + ('' if escala == 1 else ' scale(%g)' % escala)
+    return '<g class="pin %s" transform="%s">%s</g>' % (clase, t, PIN)
+
 def _caja(clase, titulo, pie):
     return ('<div class="caja %s"><b>%s</b>%s</div>'
             % (clase, titulo, "<small>%s</small>" % pie if pie else ""))
@@ -513,9 +567,10 @@ def niveles(spec):
     o.append('</figure>')
     return "".join(o)
 
-def mapa(F, m):
+def mapa(F, P, m):
     """One map from a spec: how each community is filled, what is pinned on it,
-       and where the labels go. Both chuletas draw the same 16 outlines."""
+       and where the labels go. Both chuletas draw the same 16 outlines; P holds
+       the provinces, for the maps that single some out."""
     land = [n for n in F if n not in APARTE]
     place = fit([F[n] for n in land], MIN_AREA, MAP_BOX)
     o = ['<svg class="mapa %s" viewBox="0 0 %d %d" role="img" aria-labelledby="%s-t %s-d">'
@@ -529,6 +584,15 @@ def mapa(F, m):
                                                   path_of(F[n], place, MIN_AREA, EPS)))
     o.append('</g>')
 
+    # provinces singled out, hatched over their community. Main ring only: Burgos
+    # owns an exclave inside Álava that would only raise questions here.
+    if m.get("provincias"):
+        o.append('<g class="provincias">')
+        for n, _x, _y in m["provincias"]:
+            mayor = {"geometry": {"coordinates": [[rings_of(P[n], MIN_AREA)[0]]]}}
+            o.append('<path class="prov" d="%s"/>' % path_of(mayor, place, MIN_AREA, EPS))
+        o.append('</g>')
+
     # the Canaries: too far out to draw in place, so an inset says where they are not
     ip = fit([F[CANARIAS]], MIN_AREA, INSET_BOX)
     ix, iy, iw, ih = INSET_BOX
@@ -537,17 +601,36 @@ def mapa(F, m):
           '<path class="r %s" d="%s"/>' % (m["grupo"].get(CANARIAS, m["defecto"]),
                                            path_of(F[CANARIAS], ip, MIN_AREA, 0.6)),
           '<text class="inset-t" x="%d" y="%d">Canarias</text>' % (ix + iw / 2, iy - 10)]
-    for lon, lat in m.get("pins_canarias", []):
+    for lon, lat, clase in m.get("marcadores_canarias", []):
         px, py = ip(lon, lat)
-        o.append('<circle class="capital" cx="%.1f" cy="%.1f" r="3"/>' % (px, py))
+        o.append(pin(px, py, clase, .75))   # smaller: in there a full pin covers an island
     o.append('</g>')
 
-    # pins: a capital too small to fill, or a comarca like the Val d'Aran
+    # rings: a comarca like the Val d'Aran, too small to fill
     for lon, lat, clase, r, leader in m.get("pins", []):
         px, py = place(lon, lat)
         o.append('<g class="%s"><circle cx="%.1f" cy="%.1f" r="%d"/>' % (clase, px, py, r))
         if leader:
             o.append('<line x1="%.1f" y1="%.1f" x2="%d" y2="%d"/>' % (px, py - r, leader[0], leader[1]))
+        o.append('</g>')
+
+    # the capitals, each a pin with its tip on the city
+    for lon, lat, clase in m.get("marcadores", []):
+        px, py = place(lon, lat)
+        o.append(pin(px, py, clase))
+
+    # a key for the two kinds of pin, on the empty sea
+    if "clave" in m:
+        c = m["clave"]
+        o.append('<g class="clave">')
+        for i, (clase, texto) in enumerate(c["items"]):
+            y = c["y"] + 26 * i
+            if clase == "provincia":
+                o.append('<rect class="prov" x="%.1f" y="%d" width="11" height="11" rx="1.5"/>'
+                         % (c["x"] - 5.5, y - 10))
+            else:
+                o.append(pin(c["x"], y + 6, clase))
+            o.append('<text x="%d" y="%d">%s</text>' % (c["x"] + 13, y, texto))
         o.append('</g>')
 
     o.append('<g class="etiquetas">')
@@ -556,27 +639,37 @@ def mapa(F, m):
         if leader:
             o.append('<line class="guia" x1="%d" y1="%d" x2="%d" y2="%d"/>' % leader)
         o.append(txt(lines, x, y, anchor, e[6] if len(e) > 6 else ""))
+    for n, x, y in m.get("provincias", []):
+        o.append(txt([(n, "et-v")], x, y, "middle"))
     o.append('</g></svg>')
     return "".join(o)
 
-def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("SPAIN_GEOJSON", "")
+def cargar(src, url):
+    """A geojson, by name, from the given path or else fetched."""
     if Path(src).is_file():
         raw = open(src, "rb").read()
     else:
-        print("fetching %s" % URL, file=sys.stderr)
-        raw = urllib.request.urlopen(URL, timeout=60).read()
-    F = {f["properties"]["name"]: f for f in json.loads(raw)["features"]}
+        print("fetching %s" % url, file=sys.stderr)
+        raw = urllib.request.urlopen(url, timeout=60).read()
+    return {f["properties"]["name"]: f for f in json.loads(raw)["features"]}
+
+def main():
+    args = sys.argv[1:]
+    F = cargar(args[0] if args else os.environ.get("SPAIN_GEOJSON", ""), URL)
+    P = {}
+    if any("provincias" in c.get("mapa", {}) for c in CHULETAS):
+        P = cargar(args[1] if len(args) > 1 else os.environ.get("SPAIN_PROVINCES_GEOJSON", ""), URL_PROV)
 
     fichas = []
     for c in CHULETAS:
         if "mapa" in c:
-            missing = [n for n in list(c["mapa"]["grupo"]) + [CANARIAS] if n not in F]
+            missing = ([n for n in list(c["mapa"]["grupo"]) + [CANARIAS] if n not in F]
+                       + [n for n, _x, _y in c["mapa"].get("provincias", []) if n not in P])
             if missing:
                 sys.exit("%s: not in the source data: %s" % (c["id"], ", ".join(missing)))
         ficha = {k: v for k, v in c.items() if k not in ("mapa", "organigrama", "niveles")}
         if "mapa" in c:
-            ficha["figura"] = mapa(F, c["mapa"])
+            ficha["figura"] = mapa(F, P, c["mapa"])
         elif "organigrama" in c:
             ficha["figura"] = organigrama(c["organigrama"])
         else:
