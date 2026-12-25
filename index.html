@@ -36,6 +36,8 @@
   --m-c3:#EADFC9;
   --m-c4:#E0D7E9;
   --m-c5:#CFE2E8;
+  --rio:#3D7FC4;
+  --parque:#2E7D4F;
   --shadow:0 1px 2px rgba(22,32,58,.06), 0 6px 18px rgba(22,32,58,.05);
   --radius:10px;
   --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
@@ -71,6 +73,8 @@
     --m-c3:#443A28;
     --m-c4:#3A3050;
     --m-c5:#23404A;
+    --rio:#7EB2EA;
+    --parque:#7FC89A;
     --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   }
 }
@@ -102,6 +106,8 @@
   --m-c3:#443A28;
   --m-c4:#3A3050;
   --m-c5:#23404A;
+  --rio:#7EB2EA;
+  --parque:#7FC89A;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
 }
 
@@ -329,6 +335,12 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .mapa .prov{fill:url(#rayas); stroke:var(--ink-faint); stroke-width:1; stroke-linejoin:round}   /* a province the bank asks about */
 .mapa .f-prov{stroke:var(--ink-faint); stroke-width:1.1}
 .mapa .et-v{font-size:13px; font-style:italic; fill:var(--ink-soft)}   /* its name */
+.mapa .ciudad circle{fill:var(--m-c5); stroke:var(--ink-soft); stroke-width:1.3}   /* a ciudad autónoma: a territory too small to draw to shape */
+.mapa .vecino{fill:var(--bg)}   /* the coast across the strait, for context: no edge, no name of its own */
+.mapa .rio{fill:none; stroke:var(--rio); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}   /* a river the bank asks about */
+.mapa .et-r{font-size:13px; font-style:italic; fill:var(--rio)}   /* its name */
+.mapa .parque path{fill:var(--parque); stroke:var(--surface); stroke-width:1; stroke-linejoin:round}   /* a national park the bank asks about */
+.mapa .et-pn{font-size:13px; font-style:italic; fill:var(--parque)}   /* its name */
 .mapa .f-nav-bg{fill:var(--m-cas)}
 .mapa .f-nav-raya{stroke:var(--m-eus); stroke-width:4.5}
 .mapa .inset rect{fill:var(--surface); stroke:var(--line-strong); stroke-width:1.3}

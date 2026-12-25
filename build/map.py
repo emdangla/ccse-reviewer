@@ -2,9 +2,11 @@
 # two of them carry.
 #
 # Geometry: Code for America, "Click That 'Hood" (MIT), spain-communities.geojson
-#   and spain-provinces.geojson, https://github.com/codeforgermany/click_that_hood
-#   -> public/data/. The two 1.3 MB sources are not in the repo. Pass their paths
-#   (communities, then provinces), or let the script fetch them.
+#   spain-provinces.geojson and africa.geojson (the coast Ceuta and Melilla sit on),
+#   https://github.com/codeforgermany/click_that_hood -> public/data/. Rivers: Natural
+#   Earth 10m rivers + lake centerlines and its Europe supplement (public domain).
+#   None of the sources is in the repo. Pass their paths in that order (communities,
+#   provinces, africa, rivers, rivers-europe), or let the script fetch them.
 #
 # What it does: projects lon/lat, throws away islets, simplifies the outlines
 # (Douglas-Peucker) and rounds to one decimal, so 19 communities land in ~20 KB
@@ -20,9 +22,23 @@ BUILD = Path(__file__).resolve().parent
 URL = ("https://raw.githubusercontent.com/codeforgermany/click_that_hood"
        "/main/public/data/spain-communities.geojson")
 URL_PROV = URL.replace("communities", "provinces")
+URL_AFRICA = URL.replace("spain-communities", "africa")   # for the coast Ceuta and Melilla sit on
+# Rivers: Natural Earth 10m (public domain), the world centerlines plus the Europe
+# supplement, which is where the Júcar lives. Named segments, one or more per river.
+URL_RIOS = ("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
+            "ne_10m_rivers_lake_centerlines.geojson")
+URL_RIOS_EU = URL_RIOS.replace("rivers_lake_centerlines", "rivers_europe")
+ESPANA = (-9.5, 35.9, 4.5, 43.9)   # lon/lat box: a river segment outside it is a namesake elsewhere
 
 CANARIAS = "Canarias"           # drawn in its own inset box, far off the peninsula
 APARTE = (CANARIAS, "Ceuta", "Melilla")   # not in the main map's frame
+# the two ciudades autonomas: 19 and 12 km2, under a pixel here, so each is a disc
+CIUDADES = [(-5.3213, 35.8894, "Ceuta"), (-2.9380, 35.2923, "Melilla")]
+# the national parks the bank asks about, with where each name goes: lon, lat,
+# name, label x, y, anchor. Two are in the Pyrenees, 50 units apart
+PARQUES = [(-0.03, 42.64, "Ordesa",       474, 176, "end"),
+           ( 0.95, 42.58, "Aigüestortes", 541, 180, "start"),
+           (-5.98, 39.84, "Monfragüe",    195, 358, "start")]
 
 # ---- geometry ----------------------------------------------------------
 
@@ -100,6 +116,33 @@ def path_of(feature, place, min_area, eps):
             continue
         d.append("M" + "L".join("%.1f %.1f" % p for p in pts) + "Z")
     return "".join(d)
+
+def clip_rect(pts, x0, y0, x1, y1):
+    """The part of a polygon inside a rectangle (Sutherland-Hodgman), so a
+       neighbouring country drawn for context only costs the points in frame."""
+    def clip(pts, inside, cross):
+        out = []
+        for i in range(len(pts)):
+            cur, prev = pts[i], pts[i - 1]
+            if inside(cur):
+                if not inside(prev):
+                    out.append(cross(prev, cur))
+                out.append(cur)
+            elif inside(prev):
+                out.append(cross(prev, cur))
+        return out
+    def at_x(p, q, x):
+        t = (x - p[0]) / (q[0] - p[0]); return (x, p[1] + t * (q[1] - p[1]))
+    def at_y(p, q, y):
+        t = (y - p[1]) / (q[1] - p[1]); return (p[0] + t * (q[0] - p[0]), y)
+    for inside, cross in ((lambda p: p[0] >= x0, lambda p, q: at_x(p, q, x0)),
+                          (lambda p: p[0] <= x1, lambda p, q: at_x(p, q, x1)),
+                          (lambda p: p[1] >= y0, lambda p, q: at_y(p, q, y0)),
+                          (lambda p: p[1] <= y1, lambda p, q: at_y(p, q, y1))):
+        pts = clip(pts, inside, cross)
+        if not pts:
+            break
+    return pts
 
 def centroid(feature, place, min_area):
     """Centre of the biggest ring, as a starting point for a label."""
@@ -279,7 +322,14 @@ COMUNIDADES = {
           "official capital. The hatched areas are the provinces the question bank asks "
           "about: Cáceres and Badajoz in Extremadura, Guadalajara and Cuenca in "
           "Castilla-La Mancha, Burgos in Castilla y León, Huesca in Aragón and Almería "
-          "in Andalusia.",
+          "in Andalusia. The two autonomous cities are the discs across the strait from "
+          "Andalusia: their territory is too small to draw to shape at this scale. The "
+          "three rivers the bank asks about are drawn in blue: the Ebro, the main river "
+          "flowing into the Mediterranean, the Júcar, which also reaches the Mediterranean "
+          "south of Valencia, and the Guadalquivir, which flows through Seville into the "
+          "Atlantic. The green trees are the three national parks it asks about: Ordesa in "
+          "Aragón and Aigüestortes in Catalonia, both in the Pyrenees, and Monfragüe in "
+          "Extremadura.",
     "leyenda": [("", c, cap) for c, cap in CAPITALES],
     "notas": [
         "Dos comunidades no tienen capital en el manual: Castilla y León no tiene capital "
@@ -293,11 +343,20 @@ COMUNIDADES = {
         "Provincias por las que el banco pregunta: Cáceres y Badajoz están en Extremadura; "
         "Guadalajara y Cuenca, en Castilla-La Mancha; Burgos, en Castilla y León; Huesca, "
         "en Aragón; y Almería, en Andalucía. Van rayadas en el mapa.",
-        "Andalucía es la comunidad autónoma más poblada. Ceuta y Melilla no se dibujan "
-        "aquí: a esta escala no llegan a un punto.",
+        "Andalucía es la comunidad autónoma más poblada.",
+        "Las dos ciudades autónomas, Ceuta y Melilla, están en el norte de África, frente "
+        "a la costa de Andalucía. En el mapa van como un círculo: a esta escala su "
+        "territorio no llega a un punto.",
+        "Ríos, en azul: el Ebro es el principal río que desemboca en el mar Mediterráneo, "
+        "y el Júcar también desemboca en el Mediterráneo, al sur de Valencia. El "
+        "Guadalquivir pasa por Sevilla y desemboca en el océano Atlántico. El Tajo y el "
+        "Duero, que el banco usa de distractores, cruzan Portugal hasta el Atlántico.",
+        "Parques nacionales, con un árbol: Ordesa (y Monte Perdido) está en Aragón, en el "
+        "Pirineo de Huesca; Aigüestortes (i Estany de Sant Maurici), en Cataluña, también en "
+        "el Pirineo; y Monfragüe, en Extremadura, en la provincia de Cáceres.",
     ],
-    "preguntas": [1027, 1097, 1118, 3001, 3002, 3006, 3007, 3008, 3009,
-                  3012, 3013, 3015, 3018, 3019, 3024],
+    "preguntas": [1027, 1097, 1118, 3001, 3002, 3005, 3006, 3007, 3008, 3009, 3010,
+                  3012, 3013, 3014, 3015, 3017, 3018, 3019, 3021, 3023, 3024],
     "mapa": {
         "id": "mapa-comunidades",
         "titulo": "Mapa de las comunidades autónomas de España y sus capitales",
@@ -307,8 +366,15 @@ COMUNIDADES = {
                 "Castilla-La Mancha, Comunidad Valenciana, Extremadura, Andalucia, Region de "
                 "Murcia, Islas Baleares y Canarias. Rayadas, las siete provincias por las que "
                 "pregunta el banco: Caceres, Badajoz, Guadalajara, Cuenca, Burgos, Huesca y "
-                "Almeria.",
+                "Almeria. Las dos ciudades autonomas, Ceuta y Melilla, marcadas con un circulo "
+                "en la costa norte de Africa, frente a Andalucia. En azul, tres rios: el Ebro, "
+                "que desemboca en el Mediterraneo, el Jucar, que desemboca en el Mediterraneo "
+                "al sur de Valencia, y el Guadalquivir, que pasa por Sevilla y desemboca en el "
+                "Atlantico. Con un arbol, los tres parques nacionales: Ordesa en Aragon y "
+                "Aiguestortes en Cataluna, los dos en los Pirineos, y Monfragüe en Extremadura.",
         "defs": PATRON_PROV,
+        # taller than the lenguas map: the frame runs on past the strait to Melilla
+        "alto": 684,
         "defecto": "c1",
         # five tints, assigned so that no two neighbouring communities share one
         "grupo": {"Castilla-Leon": "c1", "Canarias": "c1",
@@ -320,11 +386,20 @@ COMUNIDADES = {
                   "Baleares": "c5"},
         "marcadores": SEDES,
         "marcadores_canarias": SEDES_CANARIAS,
+        "ciudades": CIUDADES,
+        # the coast they sit on, for context only: drawn under everything, clipped to
+        # the frame. Morocco alone - the frame's bottom edge cuts it right where the
+        # border meets the sea, and Algeria's coast would run under the key
+        "vecinos": ("Morocco",),
         # the provinces the bank asks about (the note lists them), hatched in place
         # with their name; x, y is the label
-        "provincias": [("Cáceres", 176, 348), ("Badajoz", 160, 446), ("Guadalajara", 368, 288),
-                       ("Cuenca", 385, 340), ("Burgos", 304, 190), ("Huesca", 482, 195),
+        "provincias": [("Cáceres", 150, 352), ("Badajoz", 160, 446), ("Guadalajara", 368, 288),
+                       ("Cuenca", 405, 345), ("Burgos", 304, 190), ("Huesca", 482, 195),
                        ("Almería", 367, 528)],
+        # the rivers the bank asks about, source to mouth, each named once beside its
+        # course; the question is which sea they reach, so the two seas are named too
+        "rios": [("Ebro", 490, 284), ("Guadalquivir", 300, 496), ("Júcar", 428, 384)],
+        "parques": PARQUES,
         # each community's name with its capital under it, next to the capital's pin.
         # The north is five small communities in a row, so four of them are called
         # out into the free band above, each leader ending on its pin's head.
@@ -334,8 +409,8 @@ COMUNIDADES = {
             ("Cantabria",          ["Cantabria", "Santander"],                262,  30, "middle", (262, 52, 293.6, 100)),
             ("Pais Vasco",         ["País Vasco", "Vitoria-Gasteiz (sede)"],  372,  74, "middle", (372, 96, 350.6, 140)),
             ("Navarra",            ["Navarra", "Pamplona"],                   500,  30, "middle", (500, 52, 402.3, 142)),
-            ("La Rioja",           ["La Rioja", "Logroño"],                   363, 196, "middle", None, "chica"),
-            ("Aragon",             ["Aragón", "Zaragoza"],                    440, 258, "middle", None),
+            ("La Rioja",           ["La Rioja", "Logroño"],                   355, 208, "middle", None, "chica"),   # under the Ebro, its northern edge
+            ("Aragon",             ["Aragón", "Zaragoza"],                    425, 264, "middle", None),   # left of the Ebro's bend
             ("Cataluña",           ["Cataluña", "Barcelona"],                 584, 245, "end",    None),
             ("Castilla-Leon",      ["Castilla y León", "Valladolid (sede)"],  244, 254, "middle", None),
             ("Madrid",             ["Madrid"],                                291, 292, "middle", None, "chica"),
@@ -347,14 +422,25 @@ COMUNIDADES = {
             ("Merida",             [("Mérida", "et-l")],                      175, 408, "start",  None),
             ("Valencia",           ["C. Valenciana", "Valencia"],             475, 388, "start",  None),
             ("Murcia",             ["Murcia"],                                428, 490, "middle", None, "chica"),
-            ("Andalucia",          ["Andalucía", "Sevilla"],                  193, 507, "start",  None),
+            ("Andalucia",          ["Andalucía", "Sevilla"],                  205, 517, "start",  None),   # under and right of the river, which Sevilla sits on
             ("Baleares",           ["Baleares", "Palma"],                     630, 332, "middle", None),
             ("Tenerife",           [("S. C. de Tenerife", "et-l")],            70, 525, "middle", None, "isla"),
             ("Gran Canaria",       [("Las Palmas", "et-l")],                  104, 572, "middle", None, "isla"),
+            # the two ciudades autonomas, each beside its disc, and the coast they are on
+            ("Ceuta",              ["Ceuta"],                                 229, 617, "start",  None, "chica"),
+            ("Melilla",            ["Melilla"],                               348, 656, "start",  None, "chica"),
+            ("Africa",             [("norte de África", "inset-t")],          290, 677, "middle", None),
+            ("Atlantico",          [("océano Atlántico", "inset-t")],         90, 648, "middle", None),
+            ("Mediterraneo",       [("mar Mediterráneo", "inset-t")],        600, 478, "middle", None),
         ],
-        "clave": {"x": 470, "y": 548, "items": [("capital", "Capital de la comunidad"),
-                                                ("sede", "Sede, sin capital oficial"),
-                                                ("provincia", "Provincia que pregunta el banco")]},
+        # six rows now, so they sit 25 apart from 538 and end 17 units above the frame
+        "clave": {"x": 470, "y": 538, "paso": 25,
+                  "items": [("capital", "Capital de la comunidad"),
+                            ("sede", "Sede, sin capital oficial"),
+                            ("provincia", "Provincia que pregunta el banco"),
+                            ("ciudad", "Ciudad autónoma"),
+                            ("rio", "Río"),
+                            ("parque", "Parque nacional")]},
     },
 }
 
@@ -530,6 +616,20 @@ def pin(x, y, clase, escala=1):
     t = 'translate(%.1f %.1f)' % (x, y) + ('' if escala == 1 else ' scale(%g)' % escala)
     return '<g class="pin %s" transform="%s">%s</g>' % (clase, t, PIN)
 
+# a ciudad autonoma: a territory, not a point, so a disc in a land tint rather
+# than a pin - the pin head's radius, so the two sit at one weight
+def ciudad(x, y):
+    return '<g class="ciudad"><circle cx="%.1f" cy="%.1f" r="5.5"/></g>' % (x, y)
+
+# a national park: a conifer, 13 wide and 18 tall, centred on the place rather
+# than standing on it - two of them sit on the French border, and a tree planted
+# on the point would poke into the blank beyond it
+ARBOL = ('<path d="M0-10L5-2L2.6-2L6.5 5L1.4 5L1.4 8L-1.4 8L-1.4 5L-6.5 5L-2.6-2L-5-2Z"/>')
+
+def parque(x, y, escala=1):
+    t = 'translate(%.1f %.1f)' % (x, y) + ('' if escala == 1 else ' scale(%g)' % escala)
+    return '<g class="parque" transform="%s">%s</g>' % (t, ARBOL)
+
 def _caja(clase, titulo, pie):
     return ('<div class="caja %s"><b>%s</b>%s</div>'
             % (clase, titulo, "<small>%s</small>" % pie if pie else ""))
@@ -567,18 +667,31 @@ def niveles(spec):
     o.append('</figure>')
     return "".join(o)
 
-def mapa(F, P, m):
+def mapa(F, P, A, R, m):
     """One map from a spec: how each community is filled, what is pinned on it,
        and where the labels go. Both chuletas draw the same 16 outlines; P holds
-       the provinces, for the maps that single some out."""
+       the provinces, for the maps that single some out, A the neighbouring
+       countries, for the one that reaches across the strait, and R the rivers."""
     land = [n for n in F if n not in APARTE]
     place = fit([F[n] for n in land], MIN_AREA, MAP_BOX)
+    alto = m.get("alto", VB_H)
     o = ['<svg class="mapa %s" viewBox="0 0 %d %d" role="img" aria-labelledby="%s-t %s-d">'
-         % (m["id"], VB_W, VB_H, m["id"], m["id"]),
+         % (m["id"], VB_W, alto, m["id"], m["id"]),
          '<title id="%s-t">%s</title>' % (m["id"], m["titulo"]),
          '<desc id="%s-d">%s</desc>' % (m["id"], m["desc"]),
          m.get("defs", ""),
          '<g class="tierra">']
+    # a neighbour's coast, so the two ciudades autonomas do not float in the sea.
+    # Only what the frame shows (a margin keeps the cut edges just outside it)
+    for n in m.get("vecinos", ()):
+        d = []
+        for ring in rings_of(A[n], MIN_AREA):
+            pts = clip_rect([place(lon, lat) for lon, lat in ring], -4, -4, VB_W + 4, alto + 4)
+            pts = simplify(pts, EPS) if len(pts) >= 3 else []
+            if len(pts) >= 3:
+                d.append("M" + "L".join("%.1f %.1f" % p for p in pts) + "Z")
+        if d:
+            o.append('<path class="vecino" d="%s"/>' % "".join(d))
     for n in sorted(land):
         o.append('<path class="r %s" d="%s"/>' % (m["grupo"].get(n, m["defecto"]),
                                                   path_of(F[n], place, MIN_AREA, EPS)))
@@ -592,6 +705,29 @@ def mapa(F, P, m):
             mayor = {"geometry": {"coordinates": [[rings_of(P[n], MIN_AREA)[0]]]}}
             o.append('<path class="prov" d="%s"/>' % path_of(mayor, place, MIN_AREA, EPS))
         o.append('</g>')
+
+    # rivers, over the land and the hatching, under every marker and label. Each is
+    # one path of as many subpaths as the source has segments (a reservoir's
+    # centerline bridges the gap where the river widens into it). Simplified less
+    # than the coasts: a river's whole character is in its bends
+    if m.get("rios"):
+        o.append('<g class="rios">')
+        for n, _x, _y in m["rios"]:
+            d = []
+            for line in R[n]:
+                pts = simplify([place(lon, lat) for lon, lat in line], 0.6)
+                if len(pts) >= 2:
+                    d.append("M" + "L".join("%.1f %.1f" % p for p in pts))
+            o.append('<path class="rio" d="%s"/>' % "".join(d))
+        o.append('</g>')
+
+    # the ciudades autonomas, in place: a disc each, where the territory is too small to draw
+    for lon, lat, _n in m.get("ciudades", []):
+        o.append(ciudad(*place(lon, lat)))
+
+    # the national parks, a tree each
+    for lon, lat, _n, _x, _y, _a in m.get("parques", []):
+        o.append(parque(*place(lon, lat)))
 
     # the Canaries: too far out to draw in place, so an inset says where they are not
     ip = fit([F[CANARIAS]], MIN_AREA, INSET_BOX)
@@ -619,15 +755,22 @@ def mapa(F, P, m):
         px, py = place(lon, lat)
         o.append(pin(px, py, clase))
 
-    # a key for the two kinds of pin, on the empty sea
+    # a key for the kinds of marker, on the empty sea
     if "clave" in m:
         c = m["clave"]
         o.append('<g class="clave">')
         for i, (clase, texto) in enumerate(c["items"]):
-            y = c["y"] + 26 * i
+            y = c["y"] + c.get("paso", 26) * i
             if clase == "provincia":
                 o.append('<rect class="prov" x="%.1f" y="%d" width="11" height="11" rx="1.5"/>'
                          % (c["x"] - 5.5, y - 10))
+            elif clase == "ciudad":
+                o.append(ciudad(c["x"], y - 5))
+            elif clase == "parque":
+                o.append(parque(c["x"], y - 4.5, .8))
+            elif clase == "rio":   # a short bend of river
+                o.append('<path class="rio" d="M%.1f %dC%.1f %d %.1f %d %.1f %d"/>'
+                         % (c["x"] - 7, y - 2, c["x"] - 3, y - 10, c["x"] + 3, y + 1, c["x"] + 7, y - 7))
             else:
                 o.append(pin(c["x"], y + 6, clase))
             o.append('<text x="%d" y="%d">%s</text>' % (c["x"] + 13, y, texto))
@@ -641,17 +784,37 @@ def mapa(F, P, m):
         o.append(txt(lines, x, y, anchor, e[6] if len(e) > 6 else ""))
     for n, x, y in m.get("provincias", []):
         o.append(txt([(n, "et-v")], x, y, "middle"))
+    for n, x, y in m.get("rios", []):
+        o.append(txt([(n, "et-r")], x, y, "middle"))
+    for _lon, _lat, n, x, y, anchor in m.get("parques", []):
+        o.append(txt([(n, "et-pn")], x, y, anchor))
     o.append('</g></svg>')
     return "".join(o)
 
+def _leer(src, url):
+    if Path(src).is_file():
+        return open(src, "rb").read()
+    print("fetching %s" % url, file=sys.stderr)
+    return urllib.request.urlopen(url, timeout=60).read()
+
 def cargar(src, url):
     """A geojson, by name, from the given path or else fetched."""
-    if Path(src).is_file():
-        raw = open(src, "rb").read()
-    else:
-        print("fetching %s" % url, file=sys.stderr)
-        raw = urllib.request.urlopen(url, timeout=60).read()
-    return {f["properties"]["name"]: f for f in json.loads(raw)["features"]}
+    return {f["properties"]["name"]: f for f in json.loads(_leer(src, url))["features"]}
+
+def cargar_rios(fuentes):
+    """Named river lines from Natural Earth: name -> list of lon/lat lines, every
+       segment that carries the name and touches Spain (a river comes in pieces,
+       and a name like Segura can also belong to a river on another continent)."""
+    x0, y0, x1, y1 = ESPANA
+    R = {}
+    for src, url in fuentes:
+        for f in json.loads(_leer(src, url))["features"]:
+            g = f["geometry"]
+            lines = [g["coordinates"]] if g["type"] == "LineString" else g["coordinates"]
+            for line in lines:
+                if any(x0 < lon < x1 and y0 < lat < y1 for lon, lat in line):
+                    R.setdefault(f["properties"]["name"], []).append(line)
+    return R
 
 def main():
     args = sys.argv[1:]
@@ -659,17 +822,26 @@ def main():
     P = {}
     if any("provincias" in c.get("mapa", {}) for c in CHULETAS):
         P = cargar(args[1] if len(args) > 1 else os.environ.get("SPAIN_PROVINCES_GEOJSON", ""), URL_PROV)
+    A = {}
+    if any("vecinos" in c.get("mapa", {}) for c in CHULETAS):
+        A = cargar(args[2] if len(args) > 2 else os.environ.get("AFRICA_GEOJSON", ""), URL_AFRICA)
+    R = {}
+    if any("rios" in c.get("mapa", {}) for c in CHULETAS):
+        R = cargar_rios([(args[3] if len(args) > 3 else os.environ.get("NE_RIVERS_GEOJSON", ""), URL_RIOS),
+                         (args[4] if len(args) > 4 else os.environ.get("NE_RIVERS_EUROPE_GEOJSON", ""), URL_RIOS_EU)])
 
     fichas = []
     for c in CHULETAS:
         if "mapa" in c:
             missing = ([n for n in list(c["mapa"]["grupo"]) + [CANARIAS] if n not in F]
-                       + [n for n, _x, _y in c["mapa"].get("provincias", []) if n not in P])
+                       + [n for n, _x, _y in c["mapa"].get("provincias", []) if n not in P]
+                       + [n for n in c["mapa"].get("vecinos", ()) if n not in A]
+                       + [n for n, _x, _y in c["mapa"].get("rios", []) if n not in R])
             if missing:
                 sys.exit("%s: not in the source data: %s" % (c["id"], ", ".join(missing)))
         ficha = {k: v for k, v in c.items() if k not in ("mapa", "organigrama", "niveles")}
         if "mapa" in c:
-            ficha["figura"] = mapa(F, P, c["mapa"])
+            ficha["figura"] = mapa(F, P, A, R, c["mapa"])
         elif "organigrama" in c:
             ficha["figura"] = organigrama(c["organigrama"])
         else:
@@ -697,8 +869,8 @@ def main():
            "// Fuente del contenido: Instituto Cervantes, 'Manual de preparacion de la prueba\n"
            "//   CCSE 2027'. Cada ficha lleva su pagina y las preguntas que cubre.\n"
            "// Geometria de los mapas: Code for America, \"Click That 'Hood\" (MIT),\n"
-           "//   spain-communities.geojson, simplificada. Ceuta y Melilla no se dibujan:\n"
-           "//   a esta escala no llegan a un pixel. Van dichas en las notas.\n"
+           "//   spain-communities.geojson, simplificada. Ceuta y Melilla van como un circulo:\n"
+           "//   a esta escala su territorio no llega a un pixel. Rios: Natural Earth 10m.\n"
            "// Generado por build/map.py - no editar a mano.\n\n"
            "const CHULETAS = ")
     out += json.dumps(fichas, ensure_ascii=False, indent=1) + ";\n"
