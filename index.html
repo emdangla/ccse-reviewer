@@ -38,6 +38,7 @@
   --m-c5:#CFE2E8;
   --rio:#3D7FC4;
   --parque:#2E7D4F;
+  --hito:#1F8A8A;
   --shadow:0 1px 2px rgba(22,32,58,.06), 0 6px 18px rgba(22,32,58,.05);
   --radius:10px;
   --serif:"Source Serif 4", Georgia, "Times New Roman", serif;
@@ -75,6 +76,7 @@
     --m-c5:#23404A;
     --rio:#7EB2EA;
     --parque:#7FC89A;
+  --hito:#5FC4C4;
     --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   }
 }
@@ -108,6 +110,7 @@
   --m-c5:#23404A;
   --rio:#7EB2EA;
   --parque:#7FC89A;
+  --hito:#5FC4C4;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
 }
 
@@ -341,6 +344,8 @@ main{max-width:46rem; margin:0 auto; padding:18px 20px 64px; display:flex; flex-
 .mapa .et-r{font-size:13px; font-style:italic; fill:var(--rio)}   /* its name */
 .mapa .parque path{fill:var(--parque); stroke:var(--surface); stroke-width:1; stroke-linejoin:round}   /* a national park the bank asks about */
 .mapa .et-pn{font-size:13px; font-style:italic; fill:var(--parque)}   /* its name */
+.mapa .pin.hito path{fill:var(--hito)}   /* a city the bank asks about for what is in it, not as a capital */
+.mapa .et-h{font-size:15px; font-weight:600; fill:var(--hito)}   /* its name */
 .mapa .f-nav-bg{fill:var(--m-cas)}
 .mapa .f-nav-raya{stroke:var(--m-eus); stroke-width:4.5}
 .mapa .inset rect{fill:var(--surface); stroke:var(--line-strong); stroke-width:1.3}

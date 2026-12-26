@@ -308,6 +308,9 @@ SEDES = [(-5.9845, 37.3891, "capital"),   # Sevilla
          (-1.1307, 37.9922, "capital")]   # Murcia
 SEDES_CANARIAS = [(-15.4134, 28.1235, "capital"),   # Las Palmas de Gran Canaria
                   (-16.2546, 28.4636, "capital")]   # Santa Cruz de Tenerife
+# a city the bank asks about for what is in it, not as a capital: the same pin in
+# its own colour, so it cannot be read as one more capital. The key names the class
+HITOS = [(-4.7794, 37.8882, "hito")]   # Córdoba: la Mezquita (4010), la ciencia de Al-Ándalus (4030)
 
 COMUNIDADES = {
     "id": "comunidades",
@@ -329,7 +332,10 @@ COMUNIDADES = {
           "south of Valencia, and the Guadalquivir, which flows through Seville into the "
           "Atlantic. The green trees are the three national parks it asks about: Ordesa in "
           "Aragón and Aigüestortes in Catalonia, both in the Pyrenees, and Monfragüe in "
-          "Extremadura.",
+          "Extremadura. Córdoba has a pin of its own, in teal: its mosque is a World "
+          "Heritage Site, and in Al-Andalus the city was a centre of science where "
+          "medicine and astronomy were studied. It is not a capital: Andalusia's is "
+          "Seville.",
     "leyenda": [("", c, cap) for c, cap in CAPITALES],
     "notas": [
         "Dos comunidades no tienen capital en el manual: Castilla y León no tiene capital "
@@ -354,9 +360,14 @@ COMUNIDADES = {
         "Parques nacionales, con un árbol: Ordesa (y Monte Perdido) está en Aragón, en el "
         "Pirineo de Huesca; Aigüestortes (i Estany de Sant Maurici), en Cataluña, también en "
         "el Pirineo; y Monfragüe, en Extremadura, en la provincia de Cáceres.",
+        "Córdoba, con un marcador propio, a orillas del Guadalquivir: su mezquita es "
+        "Patrimonio de la Humanidad, y en Al-Ándalus la ciudad fue un centro científico "
+        "donde se estudiaba medicina y astronomía. No es capital: la de Andalucía es "
+        "Sevilla.",
     ],
     "preguntas": [1027, 1097, 1118, 3001, 3002, 3005, 3006, 3007, 3008, 3009, 3010,
-                  3012, 3013, 3014, 3015, 3017, 3018, 3019, 3021, 3023, 3024],
+                  3012, 3013, 3014, 3015, 3017, 3018, 3019, 3021, 3023, 3024,
+                  4010, 4030],
     "mapa": {
         "id": "mapa-comunidades",
         "titulo": "Mapa de las comunidades autónomas de España y sus capitales",
@@ -371,7 +382,9 @@ COMUNIDADES = {
                 "que desemboca en el Mediterraneo, el Jucar, que desemboca en el Mediterraneo "
                 "al sur de Valencia, y el Guadalquivir, que pasa por Sevilla y desemboca en el "
                 "Atlantico. Con un arbol, los tres parques nacionales: Ordesa en Aragon y "
-                "Aiguestortes en Cataluna, los dos en los Pirineos, y Monfragüe en Extremadura.",
+                "Aiguestortes en Cataluna, los dos en los Pirineos, y Monfragüe en Extremadura. "
+                "Con un marcador propio, Cordoba, a orillas del Guadalquivir, cuya mezquita es "
+                "Patrimonio de la Humanidad.",
         "defs": PATRON_PROV,
         # taller than the lenguas map: the frame runs on past the strait to Melilla
         "alto": 684,
@@ -384,7 +397,7 @@ COMUNIDADES = {
                   "Murcia": "c3", "Extremadura": "c3",
                   "La Rioja": "c4", "Valencia": "c4", "Andalucia": "c4", "Madrid": "c4",
                   "Baleares": "c5"},
-        "marcadores": SEDES,
+        "marcadores": SEDES + HITOS,
         "marcadores_canarias": SEDES_CANARIAS,
         "ciudades": CIUDADES,
         # the coast they sit on, for context only: drawn under everything, clipped to
@@ -398,7 +411,7 @@ COMUNIDADES = {
                        ("Almería", 367, 528)],
         # the rivers the bank asks about, source to mouth, each named once beside its
         # course; the question is which sea they reach, so the two seas are named too
-        "rios": [("Ebro", 490, 284), ("Guadalquivir", 300, 496), ("Júcar", 428, 384)],
+        "rios": [("Ebro", 490, 284), ("Guadalquivir", 300, 462), ("Júcar", 428, 384)],   # the Guadalquivir's name rides above its course: Córdoba's label has the space below
         "parques": PARQUES,
         # each community's name with its capital under it, next to the capital's pin.
         # The north is five small communities in a row, so four of them are called
@@ -422,7 +435,9 @@ COMUNIDADES = {
             ("Merida",             [("Mérida", "et-l")],                      175, 408, "start",  None),
             ("Valencia",           ["C. Valenciana", "Valencia"],             475, 388, "start",  None),
             ("Murcia",             ["Murcia"],                                428, 490, "middle", None, "chica"),
-            ("Andalucia",          ["Andalucía", "Sevilla"],                  205, 517, "start",  None),   # under and right of the river, which Sevilla sits on
+            ("Andalucia",          ["Andalucía", "Sevilla"],                  205, 531, "start",  None),   # under and right of the river, which Sevilla sits on, and under Córdoba's label
+            # the one city pinned for what is in it: beside its pin, under the river's course
+            ("Cordoba",            [("Córdoba", "et-h"), "Mezquita"],         255, 494, "start",  None, "chica"),
             ("Baleares",           ["Baleares", "Palma"],                     630, 332, "middle", None),
             ("Tenerife",           [("S. C. de Tenerife", "et-l")],            70, 525, "middle", None, "isla"),
             ("Gran Canaria",       [("Las Palmas", "et-l")],                  104, 572, "middle", None, "isla"),
@@ -433,10 +448,11 @@ COMUNIDADES = {
             ("Atlantico",          [("océano Atlántico", "inset-t")],         90, 648, "middle", None),
             ("Mediterraneo",       [("mar Mediterráneo", "inset-t")],        600, 478, "middle", None),
         ],
-        # six rows now, so they sit 25 apart from 538 and end 17 units above the frame
-        "clave": {"x": 470, "y": 538, "paso": 25,
+        # seven rows now, so they sit 23 apart from 526 and end 16 units above the frame
+        "clave": {"x": 470, "y": 526, "paso": 23,
                   "items": [("capital", "Capital de la comunidad"),
                             ("sede", "Sede, sin capital oficial"),
+                            ("hito", "Ciudad que pregunta el banco"),
                             ("provincia", "Provincia que pregunta el banco"),
                             ("ciudad", "Ciudad autónoma"),
                             ("rio", "Río"),
@@ -750,7 +766,7 @@ def mapa(F, P, A, R, m):
             o.append('<line x1="%.1f" y1="%.1f" x2="%d" y2="%d"/>' % (px, py - r, leader[0], leader[1]))
         o.append('</g>')
 
-    # the capitals, each a pin with its tip on the city
+    # the capitals, and any other city the bank asks about, each a pin with its tip on the city
     for lon, lat, clase in m.get("marcadores", []):
         px, py = place(lon, lat)
         o.append(pin(px, py, clase))
