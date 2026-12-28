@@ -311,7 +311,8 @@ SEDES_CANARIAS = [(-15.4134, 28.1235, "capital"),   # Las Palmas de Gran Canaria
 # a city the bank asks about for what is in it, not as a capital: the same pin in
 # its own colour, so it cannot be read as one more capital. The key names the class
 HITOS = [(-4.7794, 37.8882, "hito"),   # Córdoba: la Mezquita (4010), la ciencia de Al-Ándalus (4030)
-         (-3.5986, 37.1773, "hito")]   # Granada: la Alhambra (4011)
+         (-3.5986, 37.1773, "hito"),   # Granada: la Alhambra (4011)
+         (-2.9350, 43.2630, "hito")]   # Bilbao: el Museo Guggenheim (4031)
 
 COMUNIDADES = {
     "id": "comunidades",
@@ -333,11 +334,12 @@ COMUNIDADES = {
           "south of Valencia, and the Guadalquivir, which flows through Seville into the "
           "Atlantic. The green trees are the three national parks it asks about: Ordesa in "
           "Aragón and Aigüestortes in Catalonia, both in the Pyrenees, and Monfragüe in "
-          "Extremadura. Córdoba and Granada each have a pin of their own, in teal: "
-          "Córdoba's mosque is a World Heritage Site, and in Al-Andalus the city was a "
-          "centre of science where medicine and astronomy were studied; Granada's "
-          "Alhambra is a World Heritage Site too. Neither is a capital: Andalusia's is "
-          "Seville.",
+          "Extremadura. Córdoba, Granada and Bilbao each have a pin of their own, in "
+          "teal: Córdoba's mosque is a World Heritage Site, and in Al-Andalus the city "
+          "was a centre of science where medicine and astronomy were studied; Granada's "
+          "Alhambra is a World Heritage Site too; and Bilbao, on the Basque coast, is "
+          "home to the Guggenheim Museum. None of the three is a capital: Andalusia's is "
+          "Seville, and the Basque Country's seat is Vitoria-Gasteiz.",
     "leyenda": [("", c, cap) for c, cap in CAPITALES],
     "notas": [
         "Dos comunidades no tienen capital en el manual: Castilla y León no tiene capital "
@@ -366,10 +368,12 @@ COMUNIDADES = {
         "de la Humanidad, y en Al-Ándalus la ciudad fue un centro científico donde se "
         "estudiaba medicina y astronomía; la Alhambra de Granada también es Patrimonio "
         "de la Humanidad. Ninguna de las dos es capital: la de Andalucía es Sevilla.",
+        "Bilbao, con el mismo marcador, en la costa del País Vasco: allí está el Museo "
+        "Guggenheim. Tampoco es capital: la sede del País Vasco está en Vitoria-Gasteiz.",
     ],
     "preguntas": [1027, 1097, 1118, 3001, 3002, 3005, 3006, 3007, 3008, 3009, 3010,
                   3012, 3013, 3014, 3015, 3017, 3018, 3019, 3021, 3023, 3024,
-                  4010, 4011, 4030],
+                  4010, 4011, 4030, 4031],
     "mapa": {
         "id": "mapa-comunidades",
         "titulo": "Mapa de las comunidades autónomas de España y sus capitales",
@@ -386,7 +390,8 @@ COMUNIDADES = {
                 "Atlantico. Con un arbol, los tres parques nacionales: Ordesa en Aragon y "
                 "Aiguestortes en Cataluna, los dos en los Pirineos, y Monfragüe en Extremadura. "
                 "Con un marcador propio, Cordoba, a orillas del Guadalquivir, cuya mezquita es "
-                "Patrimonio de la Humanidad, y Granada, al sureste, donde esta la Alhambra.",
+                "Patrimonio de la Humanidad; Granada, al sureste, donde esta la Alhambra; y "
+                "Bilbao, en la costa del Pais Vasco, donde esta el Museo Guggenheim.",
         "defs": PATRON_PROV,
         # taller than the lenguas map: the frame runs on past the strait to Melilla
         "alto": 684,
@@ -417,13 +422,18 @@ COMUNIDADES = {
         "parques": PARQUES,
         # each community's name with its capital under it, next to the capital's pin.
         # The north is five small communities in a row, so four of them are called
-        # out into the free band above, each leader ending on its pin's head.
+        # out into the free band above, each leader ending on its pin's head. Bilbao
+        # is called out too: its pin sits between Santander's and Vitoria's, with the
+        # Burgos hatch below, and the País Vasco leader would cross a label to its
+        # right, so the band holds five callouts in two rows, none under another.
         "etiquetas": [
             ("Galicia",            ["Galicia", "Santiago", "de Compostela"],   72, 176, "middle", None),
             ("Asturias",           ["Asturias", "Oviedo"],                    188,  70, "middle", (189, 90, 191.5, 106)),
             ("Cantabria",          ["Cantabria", "Santander"],                262,  30, "middle", (262, 52, 293.6, 100)),
-            ("Pais Vasco",         ["País Vasco", "Vitoria-Gasteiz (sede)"],  372,  74, "middle", (372, 96, 350.6, 140)),
-            ("Navarra",            ["Navarra", "Pamplona"],                   500,  30, "middle", (500, 52, 402.3, 142)),
+            ("Pais Vasco",         ["País Vasco", "Vitoria-Gasteiz (sede)"],  426,  30, "middle", (426, 52, 350.6, 140)),
+            ("Navarra",            ["Navarra", "Pamplona"],                   538,  30, "middle", (538, 52, 402.3, 142)),
+            # the lower-row slot País Vasco left, right of Cantabria's leader
+            ("Bilbao",             [("Bilbao", "et-h"), "Guggenheim"],        328,  70, "middle", (328, 92, 337.5, 112.8), "chica"),
             ("La Rioja",           ["La Rioja", "Logroño"],                   355, 208, "middle", None, "chica"),   # under the Ebro, its northern edge
             ("Aragon",             ["Aragón", "Zaragoza"],                    425, 264, "middle", None),   # left of the Ebro's bend
             ("Cataluña",           ["Cataluña", "Barcelona"],                 584, 245, "end",    None),
