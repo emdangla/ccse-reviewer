@@ -310,7 +310,8 @@ SEDES_CANARIAS = [(-15.4134, 28.1235, "capital"),   # Las Palmas de Gran Canaria
                   (-16.2546, 28.4636, "capital")]   # Santa Cruz de Tenerife
 # a city the bank asks about for what is in it, not as a capital: the same pin in
 # its own colour, so it cannot be read as one more capital. The key names the class
-HITOS = [(-4.7794, 37.8882, "hito")]   # Córdoba: la Mezquita (4010), la ciencia de Al-Ándalus (4030)
+HITOS = [(-4.7794, 37.8882, "hito"),   # Córdoba: la Mezquita (4010), la ciencia de Al-Ándalus (4030)
+         (-3.5986, 37.1773, "hito")]   # Granada: la Alhambra (4011)
 
 COMUNIDADES = {
     "id": "comunidades",
@@ -332,9 +333,10 @@ COMUNIDADES = {
           "south of Valencia, and the Guadalquivir, which flows through Seville into the "
           "Atlantic. The green trees are the three national parks it asks about: Ordesa in "
           "Aragón and Aigüestortes in Catalonia, both in the Pyrenees, and Monfragüe in "
-          "Extremadura. Córdoba has a pin of its own, in teal: its mosque is a World "
-          "Heritage Site, and in Al-Andalus the city was a centre of science where "
-          "medicine and astronomy were studied. It is not a capital: Andalusia's is "
+          "Extremadura. Córdoba and Granada each have a pin of their own, in teal: "
+          "Córdoba's mosque is a World Heritage Site, and in Al-Andalus the city was a "
+          "centre of science where medicine and astronomy were studied; Granada's "
+          "Alhambra is a World Heritage Site too. Neither is a capital: Andalusia's is "
           "Seville.",
     "leyenda": [("", c, cap) for c, cap in CAPITALES],
     "notas": [
@@ -360,14 +362,14 @@ COMUNIDADES = {
         "Parques nacionales, con un árbol: Ordesa (y Monte Perdido) está en Aragón, en el "
         "Pirineo de Huesca; Aigüestortes (i Estany de Sant Maurici), en Cataluña, también en "
         "el Pirineo; y Monfragüe, en Extremadura, en la provincia de Cáceres.",
-        "Córdoba, con un marcador propio, a orillas del Guadalquivir: su mezquita es "
-        "Patrimonio de la Humanidad, y en Al-Ándalus la ciudad fue un centro científico "
-        "donde se estudiaba medicina y astronomía. No es capital: la de Andalucía es "
-        "Sevilla.",
+        "Córdoba y Granada, con un marcador propio: la mezquita de Córdoba es Patrimonio "
+        "de la Humanidad, y en Al-Ándalus la ciudad fue un centro científico donde se "
+        "estudiaba medicina y astronomía; la Alhambra de Granada también es Patrimonio "
+        "de la Humanidad. Ninguna de las dos es capital: la de Andalucía es Sevilla.",
     ],
     "preguntas": [1027, 1097, 1118, 3001, 3002, 3005, 3006, 3007, 3008, 3009, 3010,
                   3012, 3013, 3014, 3015, 3017, 3018, 3019, 3021, 3023, 3024,
-                  4010, 4030],
+                  4010, 4011, 4030],
     "mapa": {
         "id": "mapa-comunidades",
         "titulo": "Mapa de las comunidades autónomas de España y sus capitales",
@@ -384,7 +386,7 @@ COMUNIDADES = {
                 "Atlantico. Con un arbol, los tres parques nacionales: Ordesa en Aragon y "
                 "Aiguestortes en Cataluna, los dos en los Pirineos, y Monfragüe en Extremadura. "
                 "Con un marcador propio, Cordoba, a orillas del Guadalquivir, cuya mezquita es "
-                "Patrimonio de la Humanidad.",
+                "Patrimonio de la Humanidad, y Granada, al sureste, donde esta la Alhambra.",
         "defs": PATRON_PROV,
         # taller than the lenguas map: the frame runs on past the strait to Melilla
         "alto": 684,
@@ -436,8 +438,12 @@ COMUNIDADES = {
             ("Valencia",           ["C. Valenciana", "Valencia"],             475, 388, "start",  None),
             ("Murcia",             ["Murcia"],                                428, 490, "middle", None, "chica"),
             ("Andalucia",          ["Andalucía", "Sevilla"],                  205, 531, "start",  None),   # under and right of the river, which Sevilla sits on, and under Córdoba's label
-            # the one city pinned for what is in it: beside its pin, under the river's course
+            # the cities pinned for what is in them. Córdoba's label goes beside its pin,
+            # under the river's course; Granada's under its pin (304), a touch left of
+            # centre to clear the Almería hatch, in the gap between it and the Andalucía
+            # block, where there is no room to the pin's sides
             ("Cordoba",            [("Córdoba", "et-h"), "Mezquita"],         255, 494, "start",  None, "chica"),
+            ("Granada",            [("Granada", "et-h"), "Alhambra"],         301, 546, "middle", None, "chica"),
             ("Baleares",           ["Baleares", "Palma"],                     630, 332, "middle", None),
             ("Tenerife",           [("S. C. de Tenerife", "et-l")],            70, 525, "middle", None, "isla"),
             ("Gran Canaria",       [("Las Palmas", "et-l")],                  104, 572, "middle", None, "isla"),
